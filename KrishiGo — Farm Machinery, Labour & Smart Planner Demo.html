@@ -1,0 +1,1640 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>KrishiGo — Farm Machinery, Labour & Smart Crop Planner</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;500;600;700&family=Noto+Sans+Kannada:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', '"Noto Sans Kannada"', '"Noto Sans Devanagari"', 'system-ui', 'sans-serif']
+          },
+          colors: {
+            emeraldDeep: '#115E38',
+            emeraldMid: '#16A34A',
+            emeraldSoft: '#ECFDF3',
+            amberHarvest: '#D97706',
+            amberSoft: '#FFFBEB',
+            canvas: '#F7F9F6',
+            hairline: '#E5EBE4',
+            ink: '#111827',
+            muted: '#64748B'
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    * { -webkit-tap-highlight-color: transparent; box-sizing: border-box; }
+    body {
+      font-family: 'Plus Jakarta Sans', 'Noto Sans Kannada', 'Noto Sans Devanagari', system-ui, sans-serif;
+      background-color: #EEF2ED;
+      background-image: radial-gradient(#D5DDD3 1px, transparent 1px);
+      background-size: 20px 20px;
+      color: #111827;
+      margin: 0;
+      padding: 0;
+      overscroll-behavior-y: none;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .tabular { font-variant-numeric: tabular-nums; }
+
+    #app-shell {
+      width: 100%;
+      height: 100dvh;
+      background: #F7F9F6;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      overflow: hidden;
+    }
+    @media (min-width: 520px) {
+      body {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 100vh;
+        padding: 16px;
+      }
+      #app-shell {
+        max-width: 430px;
+        height: min(880px, 94vh);
+        border-radius: 38px;
+        border: 6px solid #1E293B;
+        box-shadow: 0 28px 80px rgba(15, 23, 42, 0.22);
+      }
+    }
+
+    .fade-in { animation: fadeIn 0.2s ease-out forwards; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .sheet-enter { animation: slideUp 0.26s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+    @keyframes slideUp {
+      from { transform: translateY(100%); opacity: 0.7; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    .pulse-dot { position: relative; }
+    .pulse-dot::after {
+      content: '';
+      position: absolute;
+      inset: -3px;
+      border-radius: 9999px;
+      background: currentColor;
+      opacity: 0.35;
+      animation: pulseRing 1.8s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+    }
+    @keyframes pulseRing {
+      0% { transform: scale(0.8); opacity: 0.55; }
+      80%, 100% { transform: scale(2.3); opacity: 0; }
+    }
+    .ios-switch {
+      width: 44px;
+      height: 26px;
+      border-radius: 9999px;
+      padding: 2px;
+      transition: background-color 0.2s ease;
+      cursor: pointer;
+    }
+    .ios-switch-knob {
+      width: 22px;
+      height: 22px;
+      border-radius: 9999px;
+      background: #FFFFFF;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.18);
+      transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .wave-bar {
+      width: 3px;
+      border-radius: 9999px;
+      background: #16A34A;
+      animation: wavePulse 0.9s ease-in-out infinite alternate;
+    }
+    @keyframes wavePulse {
+      from { height: 6px; opacity: 0.4; }
+      to { height: 22px; opacity: 1; }
+    }
+    .scan-line {
+      position: absolute;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: linear-gradient(90deg, transparent, #16A34A, transparent);
+      animation: scanMove 1.1s linear infinite;
+    }
+    @keyframes scanMove {
+      0% { top: 0%; }
+      100% { top: 96%; }
+    }
+  </style>
+</head>
+<body>
+
+  <div id="app-shell">
+    <!-- PERSISTENT TOP HEADER -->
+    <header class="shrink-0 z-30 bg-white/95 backdrop-blur-md border-b border-[#E5EBE4] px-3.5 py-2.5 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <!-- Leaf-Gear Brand Mark -->
+        <div class="w-9 h-9 rounded-2xl bg-[#115E38] flex items-center justify-center shrink-0 shadow-sm">
+          <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="8" stroke-opacity="0.35"/>
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v3m0 10v3M4 12h3m10 0h3M8.5 15.5C9.5 11.5 12.5 9 16.5 8.5c-.5 4-3 7-8 7z"/>
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <div class="font-extrabold text-[15px] tracking-tight text-[#111827] leading-none">KrishiGo</div>
+          <button onclick="toggleRole()" class="mt-1 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#F7F9F6] border border-[#E5EBE4] text-[10.5px] font-bold text-[#111827] hover:bg-[#ECFDF3] transition active:scale-95">
+            <span class="w-1.5 h-1.5 rounded-full ${state && state.role === 'owner' ? 'bg-[#D97706]' : 'bg-[#16A34A]'}" id="role-dot"></span>
+            <span id="role-label">Farmer</span>
+            <svg class="w-3 h-3 text-[#64748B]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <!-- Language Switcher Pill -->
+        <button onclick="cycleLanguage()" class="h-9 px-3 rounded-full bg-[#F7F9F6] border border-[#E5EBE4] text-[12px] font-bold text-[#111827] flex items-center gap-1.5 hover:bg-white transition active:scale-95">
+          <svg class="w-3.5 h-3.5 text-[#115E38]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 5h12M9 3v2m1.048 9.5A18.022 18.022 0 016.412 9m6.088 9h7M11 21l5-10 5 10M12.751 5C11.783 10.77 8.07 15.61 3 18.129"/></svg>
+          <span id="lang-label">EN</span>
+        </button>
+
+        <!-- Persistent Red Helpline Quick-Call Button -->
+        <button onclick="initiateCall({ name: t('helplineKisan'), phone: '1800-180-1551', role: 'helpline', context: '24/7 Toll-Free Kisan Helpline' })" aria-label="Helpline" class="w-9 h-9 rounded-full bg-[#FEF2F2] border border-[#FECACA] text-[#DC2626] flex items-center justify-center relative active:scale-95 transition">
+          <span class="w-2 h-2 rounded-full bg-[#DC2626] absolute top-0 right-0 pulse-dot"></span>
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- MAIN SCROLLABLE AREA -->
+    <main id="main-content" class="flex-1 overflow-y-auto no-scrollbar pb-24"></main>
+
+    <!-- 5-TAB BOTTOM NAVIGATION BAR -->
+    <div id="bottom-nav-wrap" class="absolute bottom-2.5 left-2.5 right-2.5 z-30">
+      <nav id="bottom-nav" class="bg-white/95 backdrop-blur-md border border-[#E5EBE4] rounded-2xl shadow-[0_10px_30px_rgba(15,23,42,0.09)] px-1 py-1.5 flex items-center justify-around"></nav>
+    </div>
+
+    <!-- MODAL / BOTTOM SHEET OVERLAY -->
+    <div id="modal-root" class="absolute inset-0 z-50 hidden bg-slate-900/45 backdrop-blur-[2px] flex items-end justify-center"></div>
+
+    <!-- TOAST -->
+    <div id="toast" class="absolute bottom-24 left-1/2 -translate-x-1/2 z-50 hidden bg-[#111827] text-white text-[12px] font-semibold px-4 py-2.5 rounded-full shadow-xl whitespace-nowrap max-w-[92%] truncate"></div>
+  </div>
+
+  <script>
+    /* =========================================================================
+       1. COMPLETE MULTI-LANGUAGE DICTIONARY (EN / ಕನ್ನಡ / हिंदी)
+       ========================================================================= */
+    const I18N = {
+      en: {
+        langName: 'EN',
+        farmer: 'Farmer',
+        owner: 'Owner',
+        tabExplore: 'Explore',
+        tabPlanner: 'Planner',
+        tabBookings: 'Bookings',
+        tabSchemes: 'Schemes',
+        tabCalls: 'Calls',
+        modeMachine: 'Book Machine',
+        modeLabour: 'Book Labour',
+        modeFull: 'Full Plan',
+        plannerBannerTitle: 'Upload land size → Auto-calculate needs',
+        plannerBannerSub: 'Get exact machines, labour count & cost in 5 sec',
+        weather: '28°C · Clear Skies · Mandya–Ramanagara Belt',
+        yourFarm: 'Your Farm',
+        catAll: 'All',
+        availNow: 'Available',
+        bookedFree: 'Busy · 4 PM',
+        chcBadge: 'Govt CHC',
+        perHr: '/hr',
+        perAc: '/ac',
+        perDay: '/day',
+        bookMachineBtn: 'Book Machine',
+        bookLabourBtn: 'Book Labour',
+        bookFullBtn: 'Book Full Plan',
+        call: 'Call',
+        share: 'Share',
+        workers: 'Workers',
+        days: 'Days',
+        customBundleTitle: 'Custom Bundle Builder',
+        customBundleSub: 'Pick any 1 Machine + 1 Labour Crew & save ₹400',
+        selectMachine: 'Select Machine',
+        selectCrew: 'Select Labour Crew',
+        bundleDiscount: 'Bundle + Transport Savings',
+        plannerTitle: 'Smart Land Estimator',
+        plannerSub: 'Upload RTC/sketch or enter dimensions to calculate exact machines & labours needed.',
+        uploadTitle: 'Upload Land Sketch / RTC / CSV',
+        uploadHint: 'Supports JPG, PNG, PDF, CSV or TXT',
+        samplePad: 'Sample: 2.5 Ac Paddy',
+        sampleRagi: 'Sample: 4 Ac Ragi',
+        sampleTom: 'Sample: 1.2 Ac Tomato',
+        manualArea: 'Area Input',
+        manualDim: 'Length × Width',
+        cropLabel: 'Crop Type',
+        stageLabel: 'Farming Stage',
+        targetDays: 'Target Completion Days',
+        recMachines: 'Recommended Machines',
+        recLabours: 'Recommended Labour Crew',
+        compareTitle: 'Manual-Only vs. Full Plan Estimate',
+        saveTime: 'Time Saved',
+        saveCost: 'Est. Savings',
+        handoffFull: 'Book Full Plan (Pre-filled)',
+        handoffMach: 'Book Machines Only',
+        handoffLab: 'Book Labours Only',
+        handoffScheme: 'Check My Scheme Eligibility',
+        activeTrip: 'Live Tracking',
+        pastTrips: 'Past Jobs',
+        noActive: 'No active booking right now',
+        startOtp: 'Start Work OTP',
+        endOtp: 'End Work OTP',
+        simStart: 'Verify Start OTP → Begin Work',
+        simEnd: 'Verify End OTP → Generate Receipt',
+        workTimer: 'Work Timer',
+        accrued: 'Accrued Bill',
+        callOp: 'Call Lead',
+        rebook: 'Rebook',
+        schemesTitle: '2026 Govt Schemes',
+        eligFound: 'Matched',
+        qState: 'State',
+        qLand: 'Land / Role',
+        qCat: 'Category',
+        qNeed: 'Priority Need',
+        listen: 'Read Aloud',
+        stopListen: 'Stop',
+        portal: 'Official Portal',
+        docs: 'Required Documents',
+        helplineKisan: 'Kisan Call Centre',
+        helplineDispatch: 'KrishiGo 24×7 Dispatch',
+        helplineKa: 'Karnataka Raitha Helpline',
+        callLogTitle: 'Dedicated In-App Call Log',
+        offlineBadge: 'Cellular · Works Offline',
+        clearLog: 'Clear',
+        bookNow: 'Book Now (Instant)',
+        prefTime: 'Preferred Date & Time',
+        splitTransport: 'Split transport with 1 neighbor (Save ₹120)',
+        confirmBooking: 'Confirm Booking',
+        estTotal: 'Estimated Total',
+        ownerTitle: 'Owner Hub (Machines & Crews)'
+      },
+      kn: {
+        langName: 'ಕನ್ನಡ',
+        farmer: 'ರೈತರು',
+        owner: 'ಮಾಲೀಕ',
+        tabExplore: 'ಹುಡುಕಿ',
+        tabPlanner: 'ಯೋಜಕ',
+        tabBookings: 'ಬುಕಿಂಗ್',
+        tabSchemes: 'ಯೋಜನೆ',
+        tabCalls: 'ಕರೆಗಳು',
+        modeMachine: 'ಯಂತ್ರ ಬುಕ್',
+        modeLabour: 'ಕಾರ್ಮಿಕರು',
+        modeFull: 'ಪೂರ್ಣ ಪ್ಲಾನ್',
+        plannerBannerTitle: 'ಭೂಮಿ ಅಳತೆ ಅಪ್‌ಲೋಡ್ → ಯಂತ್ರ/ಕಾರ್ಮಿಕರ ಲೆಕ್ಕ',
+        plannerBannerSub: '5 ಸೆಕೆಂಡ್‌ನಲ್ಲಿ ನಿಖರ ವೆಚ್ಚ ಮತ್ತು ಸಂಖ್ಯೆ ಪಡೆಯಿರಿ',
+        weather: '28°C · ಸ್ವಚ್ಛ ಆಕಾಶ · ಮಂಡ್ಯ–ರಾಮನಗರ',
+        yourFarm: 'ನಿಮ್ಮ ಹೊಲ',
+        catAll: 'ಎಲ್ಲಾ',
+        availNow: 'ಲಭ್ಯ',
+        bookedFree: 'ಬುಕ್ · 4 PM',
+        chcBadge: 'ಸರ್ಕಾರಿ CHC',
+        perHr: '/ಗಂಟೆ',
+        perAc: '/ಎಕರೆ',
+        perDay: '/ದಿನ',
+        bookMachineBtn: 'ಯಂತ್ರ ಬುಕ್ ಮಾಡಿ',
+        bookLabourBtn: 'ಕಾರ್ಮಿಕರನ್ನು ಬುಕ್ ಮಾಡಿ',
+        bookFullBtn: 'ಪೂರ್ಣ ಪ್ಲಾನ್ ಬುಕ್',
+        call: 'ಕರೆ',
+        share: 'ಹಂಚಿ',
+        workers: 'ಕಾರ್ಮಿಕರು',
+        days: 'ದಿನಗಳು',
+        customBundleTitle: 'ಕಸ್ಟಮ್ ಬಂಡಲ್ ಬಿಲ್ಡರ್',
+        customBundleSub: '1 ಯಂತ್ರ + 1 ತಂಡ ಆಯ್ಕೆ ಮಾಡಿ ₹400 ಉಳಿಸಿ',
+        selectMachine: 'ಯಂತ್ರ ಆಯ್ಕೆ',
+        selectCrew: 'ಕಾರ್ಮಿಕ ತಂಡ ಆಯ್ಕೆ',
+        bundleDiscount: 'ಬಂಡಲ್ ಮತ್ತು ಸಾಗಣೆ ಉಳಿತಾಯ',
+        plannerTitle: 'ಸ್ಮಾರ್ಟ್ ಭೂಮಿ ಅಂದಾಜುಗಾರ',
+        plannerSub: 'RTC/ಸ್ಕೆಚ್ ಅಪ್‌ಲೋಡ್ ಮಾಡಿ ಅಥವಾ ಅಳತೆ ನಮೂದಿಸಿ.',
+        uploadTitle: 'ಭೂಮಿ ಸ್ಕೆಚ್ / RTC / CSV ಅಪ್‌ಲೋಡ್',
+        uploadHint: 'JPG, PNG, PDF, CSV ಅಥವಾ TXT ಬೆಂಬಲಿಸುತ್ತದೆ',
+        samplePad: 'ಮಾದರಿ: 2.5 ಎಕರೆ ಭತ್ತ',
+        sampleRagi: 'ಮಾದರಿ: 4 ಎಕರೆ ರಾಗಿ',
+        sampleTom: 'ಮಾದರಿ: 1.2 ಎಕರೆ ಟೊಮೆಟೊ',
+        manualArea: 'ವಿಸ್ತೀರ್ಣ',
+        manualDim: 'ಉದ್ದ × ಅಗಲ',
+        cropLabel: 'ಬೆಳೆ ವಿಧ',
+        stageLabel: 'ಕೃಷಿ ಹಂತ',
+        targetDays: 'ಪೂರ್ಣಗೊಳಿಸುವ ದಿನಗಳು',
+        recMachines: 'ಶಿಫಾರಸು ಮಾಡಿದ ಯಂತ್ರಗಳು',
+        recLabours: 'ಶಿಫಾರಸು ಮಾಡಿದ ಕಾರ್ಮಿಕರು',
+        compareTitle: 'ಕೇವಲ ಕಾರ್ಮಿಕರು vs ಪೂರ್ಣ ಪ್ಲಾನ್',
+        saveTime: 'ಉಳಿದ ಸಮಯ',
+        saveCost: 'ಅಂದಾಜು ಉಳಿತಾಯ',
+        handoffFull: 'ಪೂರ್ಣ ಪ್ಲಾನ್ ಬುಕ್ ಮಾಡಿ',
+        handoffMach: 'ಯಂತ್ರಗಳನ್ನು ಮಾತ್ರ ಬುಕ್',
+        handoffLab: 'ಕಾರ್ಮಿಕರನ್ನು ಮಾತ್ರ ಬುಕ್',
+        handoffScheme: 'ಯೋಜನೆ ಅರ್ಹತೆ ಪರಿಶೀಲಿಸಿ',
+        activeTrip: 'ಲೈವ್ ಟ್ರ್ಯಾಕಿಂಗ್',
+        pastTrips: 'ಹಿಂದಿನ ಕೆಲಸಗಳು',
+        noActive: 'ಯಾವುದೇ ಸಕ್ರಿಯ ಬುಕಿಂಗ್ ಇಲ್ಲ',
+        startOtp: 'ಆರಂಭ OTP',
+        endOtp: 'ಅಂತ್ಯ OTP',
+        simStart: 'OTP ದೃಢೀಕರಿಸಿ → ಕೆಲಸ ಆರಂಭ',
+        simEnd: 'OTP ದೃಢೀಕರಿಸಿ → ರಸೀದಿ ಪಡೆಯಿರಿ',
+        workTimer: 'ಕೆಲಸದ ಸಮಯ',
+        accrued: 'ಪ್ರಸ್ತುತ ಬಿಲ್',
+        callOp: 'ಕರೆ ಮಾಡಿ',
+        rebook: 'ಮತ್ತೆ ಬುಕ್',
+        schemesTitle: '2026 ಸರ್ಕಾರಿ ಯೋಜನೆಗಳು',
+        eligFound: 'ಅರ್ಹ',
+        qState: 'ರಾಜ್ಯ',
+        qLand: 'ಭೂಮಿ / ಪಾತ್ರ',
+        qCat: 'ವರ್ಗ',
+        qNeed: 'ಅಗತ್ಯ',
+        listen: 'ಓದಿ ಕೇಳಿ',
+        stopListen: 'ನಿಲ್ಲಿಸಿ',
+        portal: 'ಅಧಿಕೃತ ಪೋರ್ಟಲ್',
+        docs: 'ಅಗತ್ಯ ದಾಖಲೆಗಳು',
+        helplineKisan: 'ಕಿಸಾನ್ ಕಾಲ್ ಸೆಂಟರ್',
+        helplineDispatch: 'KrishiGo 24×7 ಸಹಾಯ',
+        helplineKa: 'ಕರ್ನಾಟಕ ರೈತ ಸಹಾಯವಾಣಿ',
+        callLogTitle: 'ಆ್ಯಪ್ ಕರೆಗಳ ಪಟ್ಟಿ',
+        offlineBadge: 'ನೆಟ್‌ವರ್ಕ್ · ಆಫ್‌ಲೈನ್ ಲಭ್ಯ',
+        clearLog: 'ತೆರವು',
+        bookNow: 'ಈಗಲೇ ಬುಕ್',
+        prefTime: 'ಆದ್ಯತೆಯ ದಿನಾಂಕ & ಸಮಯ',
+        splitTransport: 'ನೆರೆಹೊರೆಯವರೊಂದಿಗೆ ಸಾಗಣೆ ಹಂಚಿ (₹120 ಉಳಿತಾಯ)',
+        confirmBooking: 'ಬುಕಿಂಗ್ ದೃಢೀಕರಿಸಿ',
+        estTotal: 'ಅಂದಾಜು ಮೊತ್ತ',
+        ownerTitle: 'ಮಾಲೀಕರ ಡ್ಯಾಶ್‌ಬೋರ್ಡ್'
+      },
+      hi: {
+        langName: 'हिंदी',
+        farmer: 'किसान',
+        owner: 'मालिक',
+        tabExplore: 'खोजें',
+        tabPlanner: 'प्लानर',
+        tabBookings: 'बुकिंग',
+        tabSchemes: 'योजनाएं',
+        tabCalls: 'कॉल',
+        modeMachine: 'मशीन बुक',
+        modeLabour: 'मजदूर बुक',
+        modeFull: 'फुल प्लान',
+        plannerBannerTitle: 'जमीन का आकार अपलोड → मशीन/मजदूर गणना',
+        plannerBannerSub: '5 सेकंड में सटीक लागत और संख्या जानें',
+        weather: '28°C · साफ आसमान · मांड्या–रामनगर',
+        yourFarm: 'आपका खेत',
+        catAll: 'सभी',
+        availNow: 'उपलब्ध',
+        bookedFree: 'व्यस्त · 4 PM',
+        chcBadge: 'सरकारी CHC',
+        perHr: '/घंटा',
+        perAc: '/एकड़',
+        perDay: '/दिन',
+        bookMachineBtn: 'मशीन बुक करें',
+        bookLabourBtn: 'मजदूर बुक करें',
+        bookFullBtn: 'फुल प्लान बुक',
+        call: 'कॉल',
+        share: 'शेयर',
+        workers: 'मजदूर',
+        days: 'दिन',
+        customBundleTitle: 'कस्टम बंडल बिल्डर',
+        customBundleSub: '1 मशीन + 1 मजदूर टीम चुनें और ₹400 बचाएं',
+        selectMachine: 'मशीन चुनें',
+        selectCrew: 'मजदूर टीम चुनें',
+        bundleDiscount: 'बंडल व परिवहन बचत',
+        plannerTitle: 'स्मार्ट भूमि अनुमानक',
+        plannerSub: 'RTC/स्केच अपलोड करें या लंबाई-चौड़ाई दर्ज करें।',
+        uploadTitle: 'लैंड स्केच / RTC / CSV अपलोड करें',
+        uploadHint: 'JPG, PNG, PDF, CSV या TXT समर्थित',
+        samplePad: 'नमूना: 2.5 एकड़ धान',
+        sampleRagi: 'नमूना: 4 एकड़ रागी',
+        sampleTom: 'नमूना: 1.2 एकड़ टमाटर',
+        manualArea: 'क्षेत्रफल',
+        manualDim: 'लंबाई × चौड़ाई',
+        cropLabel: 'फसल प्रकार',
+        stageLabel: 'खेती चरण',
+        targetDays: 'लक्ष्य दिन',
+        recMachines: 'सुझाई गई मशीनें',
+        recLabours: 'सुझाई गई मजदूर टीम',
+        compareTitle: 'केवल मजदूर vs फुल प्लान अनुमान',
+        saveTime: 'बचा समय',
+        saveCost: 'अनुमानित बचत',
+        handoffFull: 'फुल प्लान बुक करें',
+        handoffMach: 'केवल मशीन बुक करें',
+        handoffLab: 'केवल मजदूर बुक करें',
+        handoffScheme: 'सरकारी योजना पात्रता जांचें',
+        activeTrip: 'लाइव ट्रैकिंग',
+        pastTrips: 'पिछले काम',
+        noActive: 'अभी कोई सक्रिय बुकिंग नहीं',
+        startOtp: 'स्टार्ट OTP',
+        endOtp: 'एंड OTP',
+        simStart: 'OTP सत्यापित करें → काम शुरू',
+        simEnd: 'OTP सत्यापित करें → रसीद पाएं',
+        workTimer: 'कार्य समय',
+        accrued: 'वर्तमान बिल',
+        callOp: 'कॉल करें',
+        rebook: 'फिर बुक करें',
+        schemesTitle: '2026 सरकारी योजनाएं',
+        eligFound: 'पात्र',
+        qState: 'राज्य',
+        qLand: 'भूमि / भूमिका',
+        qCat: 'श्रेणी',
+        qNeed: 'आवश्यकता',
+        listen: 'सुनें',
+        stopListen: 'रोकें',
+        portal: 'आधिकारिक पोर्टल',
+        docs: 'आवश्यक दस्तावेज',
+        helplineKisan: 'किसान कॉल सेंटर',
+        helplineDispatch: 'KrishiGo 24×7 डिस्पैच',
+        helplineKa: 'कर्नाटक रैयत हेल्पलाइन',
+        callLogTitle: 'इन-ऐप कॉल लॉग',
+        offlineBadge: 'सेलुलर · ऑफ़लाइन तैयार',
+        clearLog: 'साफ़ करें',
+        bookNow: 'अभी बुक (तुरंत)',
+        prefTime: 'पसंदीदा दिनांक व समय',
+        splitTransport: 'पड़ोसी संग परिवहन बांटें (₹120 बचत)',
+        confirmBooking: 'बुकिंग पक्की करें',
+        estTotal: 'अनुमानित कुल',
+        ownerTitle: 'मालिक डैशबोर्ड'
+      }
+    };
+
+    /* =========================================================================
+       2. INLINE SVG ILLUSTRATIONS (MACHINES & LABOUR CREWS)
+       ========================================================================= */
+    function getMachineSVG(cat) {
+      const m = {
+        tractor: `<svg viewBox="0 0 64 48" class="w-12 h-10" fill="none"><rect x="14" y="14" width="23" height="14" rx="3" fill="#16A34A" fill-opacity="0.16" stroke="#115E38" stroke-width="2"/><path d="M20 14V8h11v6" stroke="#115E38" stroke-width="2" stroke-linejoin="round"/><path d="M37 19h11l3 6v5H37" fill="#16A34A" fill-opacity="0.08" stroke="#115E38" stroke-width="2" stroke-linejoin="round"/><circle cx="21" cy="34" r="8" fill="#FFF" stroke="#115E38" stroke-width="2.2"/><circle cx="21" cy="34" r="3" fill="#115E38"/><circle cx="46" cy="36" r="5.5" fill="#FFF" stroke="#115E38" stroke-width="2.2"/></svg>`,
+        harvester: `<svg viewBox="0 0 64 48" class="w-12 h-10" fill="none"><rect x="12" y="13" width="30" height="17" rx="3" fill="#16A34A" fill-opacity="0.15" stroke="#115E38" stroke-width="2"/><path d="M42 22h11l3 8H42" fill="#D97706" fill-opacity="0.2" stroke="#115E38" stroke-width="2"/><circle cx="53" cy="28" r="4" stroke="#D97706" stroke-width="2"/><circle cx="22" cy="35" r="6.5" fill="#FFF" stroke="#115E38" stroke-width="2.2"/><circle cx="38" cy="36" r="4.5" fill="#FFF" stroke="#115E38" stroke-width="2.2"/></svg>`,
+        rotavator: `<svg viewBox="0 0 64 48" class="w-12 h-10" fill="none"><path d="M12 22h40v8H12z" fill="#D97706" fill-opacity="0.15" stroke="#D97706" stroke-width="2"/><path d="M24 22l8-10 8 10" stroke="#D97706" stroke-width="2" stroke-linejoin="round"/><path d="M18 30v7m7-7v8m7-8v7m7-7v8m7-8v7" stroke="#D97706" stroke-width="2.2" stroke-linecap="round"/></svg>`,
+        tiller: `<svg viewBox="0 0 64 48" class="w-12 h-10" fill="none"><path d="M14 14l14 12h16" stroke="#115E38" stroke-width="2.2" stroke-linecap="round"/><rect x="30" y="19" width="14" height="10" rx="2" fill="#16A34A" fill-opacity="0.15" stroke="#115E38" stroke-width="2"/><circle cx="37" cy="35" r="6" fill="#FFF" stroke="#115E38" stroke-width="2.2"/><path d="M46 31l6 6m-6 0l6-6" stroke="#D97706" stroke-width="2" stroke-linecap="round"/></svg>`,
+        sprayer: `<svg viewBox="0 0 64 48" class="w-12 h-10" fill="none"><rect x="22" y="14" width="20" height="16" rx="4" fill="#16A34A" fill-opacity="0.15" stroke="#115E38" stroke-width="2"/><path d="M10 26h12m20 0h12M14 26v6m36-6v6" stroke="#115E38" stroke-width="2" stroke-linecap="round"/><circle cx="32" cy="35" r="5" fill="#FFF" stroke="#115E38" stroke-width="2"/></svg>`,
+        drone: `<svg viewBox="0 0 64 48" class="w-12 h-10" fill="none"><path d="M14 16h12M38 16h12M20 16v6M44 16v6M20 22h24" stroke="#115E38" stroke-width="2.2" stroke-linecap="round"/><rect x="26" y="20" width="12" height="9" rx="3" fill="#16A34A" fill-opacity="0.2" stroke="#115E38" stroke-width="2"/><path d="M25 29l-4 7m18-7l4 7" stroke="#115E38" stroke-width="1.8" stroke-linecap="round"/></svg>`,
+        seed_drill: `<svg viewBox="0 0 64 48" class="w-12 h-10" fill="none"><path d="M14 18h36v10H14z" fill="#16A34A" fill-opacity="0.14" stroke="#115E38" stroke-width="2"/><path d="M18 28l-2 10m10-10l-2 10m10-10l-2 10m10-10l-2 10m10-10l-2 10" stroke="#D97706" stroke-width="2" stroke-linecap="round"/></svg>`
+      };
+      return m[cat] || m.tractor;
+    }
+
+    function getLabourSVG(roleType) {
+      return `<svg viewBox="0 0 64 48" class="w-12 h-10" fill="none">
+        <circle cx="22" cy="17" r="6" fill="#FFFBEB" stroke="#D97706" stroke-width="2"/>
+        <path d="M11 36c0-6 4.9-10 11-10s11 4 11 10" fill="#D97706" fill-opacity="0.16" stroke="#D97706" stroke-width="2" stroke-linecap="round"/>
+        <circle cx="42" cy="19" r="5" fill="#FFFBEB" stroke="#D97706" stroke-width="2"/>
+        <path d="M33 36c0-5 4-8.5 9-8.5s9 3.5 9 8.5" fill="#D97706" fill-opacity="0.1" stroke="#D97706" stroke-width="2" stroke-linecap="round"/>
+        <path d="M16 14h12" stroke="#115E38" stroke-width="2" stroke-linecap="round"/>
+      </svg>`;
+    }
+
+    /* =========================================================================
+       3. SEED DATA (MACHINES, LABOUR CREWS, FULL PLAN BUNDLES, 2026 SCHEMES)
+       ========================================================================= */
+    const DEFAULT_MACHINES = [
+      { id: 'm1', name: 'Mahindra 575 DI Tractor', cat: 'tractor', shop: 'Sri Ranganatha Agro', lead: 'Ramesh Gowda', veh: 'KA-11-T-8821', phone: '+91 98450 11223', rating: 4.9, chc: false, avail: true, dist: 1.2, eta: 5, hr: 750, acre: 1100, x: 26, y: 30 },
+      { id: 'm2', name: 'Kubota DC-68G Harvester', cat: 'harvester', shop: 'Mandya Krishi Yantra Dhare', lead: 'Manjunath K.', veh: 'KA-11-H-4012', phone: '+91 98451 33445', rating: 4.8, chc: true, avail: true, dist: 2.4, eta: 11, hr: 1550, acre: 1850, x: 74, y: 26 },
+      { id: 'm3', name: 'Shaktiman 6ft Rotavator', cat: 'rotavator', shop: 'Sri Ranganatha Agro', lead: 'Suresh Naik', veh: 'KA-11-R-1190', phone: '+91 99002 55667', rating: 4.7, chc: false, avail: true, dist: 1.8, eta: 8, hr: 800, acre: 1200, x: 22, y: 72 },
+      { id: 'm4', name: 'Garuda Agri-Drone (10L)', cat: 'drone', shop: 'Maddur CHC Hub', lead: 'Praveen Kumar', veh: 'DGCA-KA-904', phone: '+91 97410 77889', rating: 4.9, chc: true, avail: true, dist: 3.1, eta: 14, hr: 850, acre: 450, x: 77, y: 68 },
+      { id: 'm5', name: 'VST 130 DI Power Tiller', cat: 'tiller', shop: 'Sri Ranganatha Agro', lead: 'Shiva Prasad', veh: 'KA-11-PT-209', phone: '+91 94480 99001', rating: 4.6, chc: false, avail: false, dist: 1.5, eta: 6, hr: 450, acre: 750, x: 60, y: 42 },
+      { id: 'm6', name: 'Aspee Boom Sprayer', cat: 'sprayer', shop: 'Ramanagara Rentals', lead: 'Kiran Raj', veh: 'KA-42-S-6631', phone: '+91 98450 44556', rating: 4.8, chc: false, avail: true, dist: 2.0, eta: 9, hr: 500, acre: 550, x: 40, y: 78 },
+      { id: 'm7', name: 'Multi-Crop Seed Drill', cat: 'seed_drill', shop: 'Mandya Krishi Yantra Dhare', lead: 'Girish M.', veh: 'KA-11-SD-312', phone: '+91 98455 22334', rating: 4.7, chc: true, avail: true, dist: 2.6, eta: 12, hr: 600, acre: 900, x: 54, y: 22 }
+    ];
+
+    const DEFAULT_LABOURS = [
+      { id: 'l1', name: 'Paddy Transplanting Crew', tag: 'Women SHG Crew', lead: 'Lakshmi Devi', teamId: 'KR-LB-104', phone: '+91 98801 11220', rating: 4.9, avail: true, availCount: 12, dist: 1.1, eta: 15, wage: 580, x: 30, y: 36, desc: 'Fast line-transplanting & seedling bundling' },
+      { id: 'l2', name: 'Weeding & Intercultivation', tag: 'Mixed Crew', lead: 'Basavaraju T.', teamId: 'KR-LB-208', phone: '+91 98802 33440', rating: 4.7, avail: true, availCount: 15, dist: 1.6, eta: 20, wage: 550, x: 70, y: 34, desc: 'Manual weeding, thinning & ridge clearing' },
+      { id: 'l3', name: 'Harvesting & Threshing Crew', tag: 'Skilled', lead: 'Mahadev S.', teamId: 'KR-LB-315', phone: '+91 99004 55660', rating: 4.8, avail: true, availCount: 10, dist: 2.2, eta: 25, wage: 750, x: 26, y: 68, desc: 'Paddy, ragi & maize cutting + bag loading' },
+      { id: 'l4', name: 'Knapsack Spraying Team', tag: 'Skilled', lead: 'Ravi Kumar', teamId: 'KR-LB-422', phone: '+91 97415 77880', rating: 4.8, avail: true, availCount: 6, dist: 1.9, eta: 18, wage: 680, x: 74, y: 72, desc: 'Safe PPE-equipped pesticide & foliar spray' },
+      { id: 'l5', name: 'Coconut & Arecanut Pluckers', tag: 'Skilled', lead: 'Shivanna G.', teamId: 'KR-LB-501', phone: '+91 94481 88990', rating: 4.9, avail: true, availCount: 4, dist: 3.0, eta: 30, wage: 850, x: 48, y: 24, desc: 'Trained orchard climbers with safety harnesses' },
+      { id: 'l6', name: 'Sugarcane Bund & Irrigation', tag: 'Mixed Crew', lead: 'Yallappa N.', teamId: 'KR-LB-619', phone: '+91 94482 11992', rating: 4.6, avail: false, availCount: 8, dist: 2.8, eta: 28, wage: 600, x: 58, y: 74, desc: 'Drip line laying, trenching & earthing-up' }
+    ];
+
+    const FULL_BUNDLES = [
+      { id: 'b1', name: 'Paddy Transplanting Full Pack', machineId: 'm3', labourId: 'l1', workers: 6, hrs: 3, days: 1, discount: 450, tag: 'Most Popular', desc: 'Rotavator puddling + 6-worker Women SHG transplanting team' },
+      { id: 'b2', name: 'Ragi Harvest Combo', machineId: 'm2', labourId: 'l3', workers: 4, hrs: 2, days: 1, discount: 500, tag: 'Save ₹500', desc: 'Combine Harvester + 4 skilled loading & bagging workers' },
+      { id: 'b3', name: 'Sugarcane Land Prep Combo', machineId: 'm1', labourId: 'l6', workers: 5, hrs: 4, days: 1, discount: 400, tag: 'Best Value', desc: 'Mahindra Tractor + 5-worker bund & furrow crew' },
+      { id: 'b4', name: 'Tomato Spray & Care Pack', machineId: 'm4', labourId: 'l2', workers: 3, hrs: 2, days: 1, discount: 350, tag: 'Fast 1-Day', desc: 'Agri-Drone foliar spray + 3 weeding specialists' }
+    ];
+
+    const SCHEMES = [
+      {
+        id: 'kyd', state: 'Karnataka', needs: ['rent'], roles: ['marginal', 'small', 'large'],
+        helpline: '1800-425-3553', url: 'https://raitamitra.karnataka.gov.in/',
+        docs: ['FRUITS Farmer ID', 'RTC / Pahani', 'Aadhaar Card', 'Caste Certificate (SC/ST)'],
+        title: { en: 'Krishi Yantra Dhare (Karnataka CHC)', kn: 'ಕೃಷಿ ಯಂತ್ರ ಧಾರೆ (ಕರ್ನಾಟಕ CHC)', hi: 'कृषि यंत्र धारे (कर्नाटक CHC)' },
+        badge: (q) => (q.cat === 'scst' || q.cat === 'woman') ? '50% Off + Extra 50% Rebate' : '~50% Below Private Rates',
+        summary: (q) => 'Subsidized rentals (~₹200–₹2,000/ac) across 500+ Karnataka Custom Hiring Centres.' + ((q.cat === 'scst' || q.cat === 'woman') ? ' Extra 50% rebate for SC/ST & Women.' : '')
+      },
+      {
+        id: 'smam', state: 'ALL', needs: ['buy', 'rent'], roles: ['marginal', 'small', 'large'],
+        helpline: '1800-180-1551', url: 'https://agrimachinery.nic.in/',
+        docs: ['FRUITS / Farmer ID', 'Updated RTC / Pahani', 'Aadhaar Card', 'Bank Passbook'],
+        title: { en: 'SMAM (Revised Oct 2026 Guidelines)', kn: 'SMAM (2026 ಪರಿಷ್ಕೃತ ಮಾರ್ಗಸೂಚಿ)', hi: 'SMAM (अक्टूबर 2026 संशोधित)' },
+        badge: (q) => (q.land === 'marginal' || q.land === 'small' || q.cat !== 'general') ? '50% Subsidy + Drone Aid' : '40% Subsidy + Drone Aid',
+        summary: (q) => 'Up to ' + ((q.land === 'marginal' || q.land === 'small' || q.cat !== 'general') ? '50%' : '40%') + ' subsidy on farm machinery (up to machine cap) + ₹2,000/ha (up to 2 ha/yr) for hiring agri drones.'
+      },
+      {
+        id: 'workers2026', state: 'Karnataka', needs: ['labour'], roles: ['labourer', 'marginal', 'small'],
+        helpline: '1800-425-3553', url: 'https://labour.karnataka.gov.in/',
+        docs: ['Aadhaar Card', 'Ration Card', 'Bank Passbook', 'Labour Work Certificate'],
+        title: { en: 'Karnataka Agri Workers Social Security 2026', kn: 'ಕರ್ನಾಟಕ ಕೃಷಿ ಕಾರ್ಮಿಕರ ಸಾಮಾಜಿಕ ಭದ್ರತೆ 2026', hi: 'कर्नाटक कृषि श्रमिक सामाजिक सुरक्षा 2026' },
+        badge: () => '₹2–4L Cover + ₹3,000/mo Pension',
+        summary: () => '₹2–4L accident cover, ₹10,000 maternity benefit, ₹3,000/mo pension (60+ yrs), and ₹5,000/yr child scholarship.'
+      },
+      {
+        id: 'kby', state: 'Karnataka', needs: ['irrigation'], roles: ['marginal', 'small', 'large'],
+        helpline: '1800-425-3553', url: 'https://raitamitra.karnataka.gov.in/',
+        docs: ['FRUITS ID', 'RTC / Pahani', 'Bank Passbook', 'Aadhaar Card'],
+        title: { en: 'Krishi Bhagya Yojana (Karnataka)', kn: 'ಕೃಷಿ ಭಾಗ್ಯ ಯೋಜನೆ (ಕರ್ನಾಟಕ)', hi: 'कृषि भाग्य योजना (कर्नाटक)' },
+        badge: (q) => q.cat === 'scst' ? '90% Subsidy' : '80% Subsidy',
+        summary: () => '80–90% subsidy on farm ponds, polythene lining, polyhouses, and lift irrigation systems.'
+      },
+      {
+        id: 'pmkisan', state: 'ALL', needs: ['income'], roles: ['marginal', 'small', 'large'],
+        helpline: '155261', url: 'https://pmkisan.gov.in/',
+        docs: ['Aadhaar (Mandatory e-KYC)', 'Land Record', 'Seeded Bank Account'],
+        title: { en: 'PM-KISAN Samman Nidhi (2026)', kn: 'ಪಿಎಂ-ಕಿಸಾನ್ ಸಮ್ಮಾನ್ ನಿಧಿ (2026)', hi: 'पीएम-किसान सम्मान निधि (2026)' },
+        badge: () => '24th Inst. · e-KYC Mandatory',
+        summary: () => 'Direct annual income support (24th installment released Oct 30, 2026). Alert: Mandatory e-KYC; excludes land acquired after Feb 1, 2019 & duplicate family claims.'
+      },
+      {
+        id: 'yeshasvini', state: 'Karnataka', needs: ['income', 'labour'], roles: ['marginal', 'small', 'large', 'labourer'],
+        helpline: '1800-425-3553', url: 'https://sahakara.karnataka.gov.in/',
+        docs: ['Cooperative Membership', 'Aadhaar Card', 'Ration Card'],
+        title: { en: 'Yeshasvini Health Insurance (KA)', kn: 'ಯಶಸ್ವಿನಿ ಆರೋಗ್ಯ ವಿಮೆ (ಕರ್ನಾಟಕ)', hi: 'यशस्विनी स्वास्थ्य बीमा (कर्नाटक)' },
+        badge: () => '₹5 Lakh Cashless Cover',
+        summary: () => 'Up to ₹5 lakh cashless surgery & hospitalization cover across 1,500+ network hospitals.'
+      }
+    ];
+
+    /* Crop Norms (per acre baseline for Planner) */
+    const CROP_NORMS = {
+      paddy: { label: 'Paddy (Rice)', machId: 'm3', labId: 'l1', machHrsPerAc: 1.8, labMandaysPerAc: 7, manualMandaysPerAc: 18 },
+      ragi: { label: 'Ragi', machId: 'm2', labId: 'l3', machHrsPerAc: 1.2, labMandaysPerAc: 5, manualMandaysPerAc: 14 },
+      sugarcane: { label: 'Sugarcane', machId: 'm1', labId: 'l6', machHrsPerAc: 2.2, labMandaysPerAc: 8, manualMandaysPerAc: 20 },
+      maize: { label: 'Maize', machId: 'm7', labId: 'l2', machHrsPerAc: 1.3, labMandaysPerAc: 4, manualMandaysPerAc: 12 },
+      tomato: { label: 'Tomato / Veg', machId: 'm4', labId: 'l4', machHrsPerAc: 0.9, labMandaysPerAc: 6, manualMandaysPerAc: 15 },
+      coconut: { label: 'Coconut / Areca', machId: 'm6', labId: 'l5', machHrsPerAc: 1.0, labMandaysPerAc: 4, manualMandaysPerAc: 10 }
+    };
+
+    /* =========================================================================
+       4. APP STATE & PERSISTENCE
+       ========================================================================= */
+    const STORE_KEY = 'krishigo_v3_complete';
+    function defaultState() {
+      return {
+        lang: 'en',
+        role: 'farmer',
+        tab: 'explore',
+        exploreMode: 'machine', // 'machine' | 'labour' | 'full'
+        machCat: 'all',
+        selectedPinId: 'm1',
+        bundleMachId: 'm3',
+        bundleLabId: 'l1',
+        bundleWorkers: 5,
+        callFilter: 'all',
+        machines: JSON.parse(JSON.stringify(DEFAULT_MACHINES)),
+        labours: JSON.parse(JSON.stringify(DEFAULT_LABOURS)),
+        planner: {
+          inputMode: 'area', // 'area' | 'dim'
+          areaVal: 2.5,
+          areaUnit: 'acres', // 'acres' | 'guntas' | 'hectares' | 'sqft'
+          lenVal: 330,
+          widVal: 330,
+          dimUnit: 'ft', // 'ft' | 'm'
+          crop: 'paddy',
+          stage: 'Full Cycle',
+          targetDays: 2,
+          uploadedFile: null,
+          scanPreview: false
+        },
+        quiz: { state: 'Karnataka', land: 'small', cat: 'general', need: 'all' },
+        activeBooking: {
+          id: 'bk_seed_1',
+          type: 'full',
+          title: 'Paddy Transplanting Full Pack',
+          subtitle: 'Shaktiman Rotavator + 6 Women SHG Workers',
+          lead: 'Ramesh Gowda & Lakshmi Devi',
+          veh: 'KA-11-R-1190 / KR-LB-104',
+          phone: '+91 98450 11223',
+          slotText: 'Today · 7:00 AM',
+          startOtp: '4821',
+          endOtp: '9154',
+          status: 'en_route',
+          progress: 42,
+          eta: 6,
+          elapsedSec: 0,
+          total: 5430
+        },
+        pastBookings: [
+          { id: 'pb1', type: 'machine', title: 'Mahindra 575 DI Tractor', date: '12 Dec 2026', dur: '03:00:00', total: 2250, otp: '7392', targetId: 'm1' },
+          { id: 'pb2', type: 'labour', title: 'Weeding Crew (6 workers)', date: '08 Dec 2026', dur: '1 day', total: 3300, otp: '6184', targetId: 'l2' }
+        ],
+        callLogs: [
+          { id: 'cl1', name: 'Sri Ranganatha Agro', phone: '+91 98450 11223', role: 'machine', context: 'Mahindra 575 DI Tractor', time: 'Today, 10:15 AM' },
+          { id: 'cl2', name: 'Lakshmi Devi (SHG Crew)', phone: '+91 98801 11220', role: 'labour', context: 'Paddy Transplanting Crew', time: 'Yesterday, 5:40 PM' },
+          { id: 'cl3', name: 'Kisan Call Centre', phone: '1800-180-1551', role: 'helpline', context: 'SMAM 2026 Subsidy Query', time: '18 Dec, 11:20 AM' }
+        ],
+        ownerRequests: [
+          { id: 'or1', type: 'full', farmer: 'Nagaraju B.', village: 'K.M. Doddi · 2.1 km', item: 'Rotavator + 6 Workers', slot: 'Tomorrow · 7:00 AM', amount: 5430 }
+        ],
+        ownerEarnings: 12450
+      };
+    }
+
+    let state = (() => {
+      try {
+        const s = localStorage.getItem(STORE_KEY);
+        if (s) return JSON.parse(s);
+      } catch (e) {}
+      return defaultState();
+    })();
+
+    let trackInt = null, workInt = null, callInt = null, speakingId = null;
+
+    function save() { try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) {} }
+    function t(k) { return (I18N[state.lang] && I18N[state.lang][k]) || I18N.en[k] || k; }
+    function toast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(window._t);
+      window._t = setTimeout(() => el.classList.add('hidden'), 2600);
+    }
+    function fmtTime(sec) {
+      const h = String(Math.floor(sec / 3600)).padStart(2, '0');
+      const m = String(Math.floor((sec % 3600) / 60)).padStart(2, '0');
+      const s = String(sec % 60).padStart(2, '0');
+      return `${h}:${m}:${s}`;
+    }
+
+    /* =========================================================================
+       5. NAVIGATION & SHELL RENDER
+       ========================================================================= */
+    function cycleLanguage() {
+      const o = ['en', 'kn', 'hi'];
+      state.lang = o[(o.indexOf(state.lang) + 1) % 3];
+      save(); render();
+    }
+    function toggleRole() {
+      state.role = state.role === 'farmer' ? 'owner' : 'farmer';
+      save(); render();
+    }
+    function setTab(tab) {
+      state.tab = tab;
+      save(); render();
+      document.getElementById('main-content').scrollTop = 0;
+    }
+
+    function render() {
+      document.getElementById('lang-label').textContent = t('langName');
+      document.getElementById('role-label').textContent = state.role === 'farmer' ? t('farmer') : t('owner');
+      const rDot = document.getElementById('role-dot');
+      if (rDot) rDot.className = `w-1.5 h-1.5 rounded-full ${state.role === 'owner' ? 'bg-[#D97706]' : 'bg-[#16A34A]'}`;
+
+      const navWrap = document.getElementById('bottom-nav-wrap');
+      const main = document.getElementById('main-content');
+
+      if (state.role === 'owner') {
+        navWrap.classList.add('hidden');
+        main.classList.replace('pb-24', 'pb-8');
+        renderOwner(main);
+      } else {
+        navWrap.classList.remove('hidden');
+        main.classList.replace('pb-8', 'pb-24');
+        renderNav();
+        if (state.tab === 'explore') renderExplore(main);
+        else if (state.tab === 'planner') renderPlanner(main);
+        else if (state.tab === 'bookings') renderBookings(main);
+        else if (state.tab === 'schemes') renderSchemes(main);
+        else renderCalls(main);
+      }
+    }
+
+    function renderNav() {
+      const items = [
+        { id: 'explore', l: t('tabExplore'), icon: '<path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/>' },
+        { id: 'planner', l: t('tabPlanner'), icon: '<path stroke-linecap="round" stroke-linejoin="round" d="M4 5a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1H5a1 1 0 01-1-1V5zm10 0a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 01-1-1V5zM4 15a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1H5a1 1 0 01-1-1v-4zm10 0a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 01-1-1v-4z"/>' },
+        { id: 'bookings', l: t('tabBookings'), dot: !!state.activeBooking, icon: '<path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>' },
+        { id: 'schemes', l: t('tabSchemes'), icon: '<path stroke-linecap="round" stroke-linejoin="round" d="M3 21h18M3 10h18M5 6l7-3 7 3M4 10v11m16-11v11M8 14v3m4-3v3m4-3v3"/>' },
+        { id: 'calls', l: t('tabCalls'), count: state.callLogs.length, icon: '<path stroke-linecap="round" stroke-linejoin="round" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"/>' }
+      ];
+      document.getElementById('bottom-nav').innerHTML = items.map(it => {
+        const active = state.tab === it.id;
+        return `
+          <button onclick="setTab('${it.id}')" class="flex-1 flex flex-col items-center justify-center py-1.5 rounded-xl transition ${active ? 'text-[#115E38] bg-[#ECFDF3]' : 'text-[#64748B] hover:text-[#111827]'}">
+            <div class="relative">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="${active ? '2.2' : '1.8'}" viewBox="0 0 24 24">${it.icon}</svg>
+              ${it.dot ? '<span class="w-2 h-2 rounded-full bg-[#16A34A] absolute -top-0.5 -right-1 pulse-dot"></span>' : ''}
+              ${it.count ? `<span class="absolute -top-1.5 -right-2.5 min-w-[15px] h-[15px] px-1 rounded-full bg-[#111827] text-white text-[9px] font-bold flex items-center justify-center tabular">${it.count}</span>` : ''}
+            </div>
+            <span class="text-[10px] mt-1 font-${active ? '700' : '500'} truncate max-w-full px-0.5">${it.l}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    /* =========================================================================
+       6. EXPLORE TAB (3 MODES: MACHINE / LABOUR / FULL PLAN)
+       ========================================================================= */
+    function setExploreMode(mode) {
+      state.exploreMode = mode;
+      save(); render();
+    }
+
+    function renderExplore(container) {
+      const mode = state.exploreMode;
+
+      // Build map pins depending on mode
+      let pinsHTML = '';
+      if (mode === 'machine') {
+        const list = state.machines.filter(m => state.machCat === 'all' || m.cat === state.machCat);
+        pinsHTML = list.map(m => `
+          <button onclick="state.selectedPinId='${m.id}'; render()" style="left:${m.x}%; top:${m.y}%;" class="absolute -translate-x-1/2 -translate-y-1/2 px-2 py-0.5 rounded-full text-[10.5px] font-bold tabular shadow-md transition flex items-center gap-1 ${state.selectedPinId===m.id ? 'bg-[#115E38] text-white scale-110 z-20 ring-4 ring-[#115E38]/20' : 'bg-white text-[#111827] border border-[#E5EBE4] z-10'}">
+            <span class="w-1.5 h-1.5 rounded-full ${m.avail ? 'bg-[#16A34A]' : 'bg-[#D97706]'}"></span>₹${m.hr}
+          </button>
+        `).join('');
+      } else if (mode === 'labour') {
+        pinsHTML = state.labours.map(l => `
+          <button onclick="state.selectedPinId='${l.id}'; render()" style="left:${l.x}%; top:${l.y}%;" class="absolute -translate-x-1/2 -translate-y-1/2 px-2 py-0.5 rounded-full text-[10.5px] font-bold tabular shadow-md transition flex items-center gap-1 ${state.selectedPinId===l.id ? 'bg-[#D97706] text-white scale-110 z-20 ring-4 ring-[#D97706]/20' : 'bg-[#FFFBEB] text-[#92400E] border border-[#FDE68A] z-10'}">
+            <span class="w-1.5 h-1.5 rounded-full ${l.avail ? 'bg-[#16A34A]' : 'bg-slate-400'}"></span>₹${l.wage}/d
+          </button>
+        `).join('');
+      } else {
+        pinsHTML = [
+          { x: 28, y: 34, label: 'M+L Bundle' },
+          { x: 72, y: 32, label: 'Save ₹500' },
+          { x: 35, y: 74, label: 'Combo Pack' },
+          { x: 74, y: 70, label: 'Fast 1-Day' }
+        ].map(p => `<div style="left:${p.x}%; top:${p.y}%;" class="absolute -translate-x-1/2 -translate-y-1/2 px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#111827] text-white shadow-md flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-[#16A34A]"></span><span class="w-1.5 h-1.5 rounded-full bg-[#D97706]"></span>${p.label}</div>`).join('');
+      }
+
+      let bodyHTML = '';
+      if (mode === 'machine') {
+        const cats = [['all', t('catAll')], ['tractor', 'Tractor'], ['rotavator', 'Rotavator'], ['harvester', 'Harvester'], ['drone', 'Drone'], ['tiller', 'Tiller'], ['sprayer', 'Sprayer'], ['seed_drill', 'Seed Drill']];
+        const list = state.machines.filter(m => state.machCat === 'all' || m.cat === state.machCat);
+        bodyHTML = `
+          <div class="px-4 py-1.5 flex gap-1.5 overflow-x-auto no-scrollbar">
+            ${cats.map(([id, l]) => `<button onclick="state.machCat='${id}'; render()" class="px-3 py-1 rounded-full text-[11.5px] font-semibold border shrink-0 transition ${state.machCat===id ? 'bg-[#111827] text-white border-[#111827]' : 'bg-white text-[#64748B] border-[#E5EBE4]'}">${l}</button>`).join('')}
+          </div>
+          <div class="px-4 pt-2 pb-4 space-y-3">
+            ${list.map(m => `
+              <div class="p-3.5 rounded-3xl bg-white border ${state.selectedPinId===m.id ? 'border-[#115E38] ring-2 ring-[#115E38]/10' : 'border-[#E5EBE4]'} shadow-[0_2px_10px_rgba(15,23,42,0.03)]">
+                <div class="flex items-start gap-3">
+                  <div class="w-14 h-14 rounded-2xl bg-[#F7F9F6] border border-[#E5EBE4] flex items-center justify-center shrink-0">${getMachineSVG(m.cat)}</div>
+                  <div class="flex-1 min-w-0">
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                      <span class="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full ${m.avail ? 'bg-[#ECFDF3] text-[#115E38]' : 'bg-[#FFFBEB] text-[#D97706]'}">
+                        <span class="w-1.5 h-1.5 rounded-full ${m.avail ? 'bg-[#16A34A] pulse-dot' : 'bg-[#D97706]'}"></span>${m.avail ? t('availNow') : t('bookedFree')}
+                      </span>
+                      ${m.chc ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#FFFBEB] text-[#D97706]">${t('chcBadge')}</span>` : ''}
+                    </div>
+                    <h3 class="font-bold text-[14px] text-[#111827] mt-1 truncate">${m.name}</h3>
+                    <div class="text-[11.5px] text-[#64748B] truncate">${m.shop} · ${m.dist} km · ${m.eta} min · ★ ${m.rating}</div>
+                  </div>
+                </div>
+                <div class="mt-3 pt-2.5 border-t border-[#F1F5F0] flex items-center justify-between gap-2">
+                  <div class="tabular"><span class="font-extrabold text-[15px] text-[#111827]">₹${m.hr}</span><span class="text-[11px] text-[#64748B]">${t('perHr')}</span> <span class="text-[11px] text-[#64748B]">· ₹${m.acre}${t('perAc')}</span></div>
+                  <div class="flex items-center gap-1.5">
+                    <button onclick="openShare('${m.name.replace(/'/g,"\\'")}','${m.shop.replace(/'/g,"\\'")}','₹${m.hr}/hr','${m.phone}')" class="w-9 h-9 rounded-xl bg-[#F7F9F6] border border-[#E5EBE4] flex items-center justify-center text-[#111827]">
+                      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"/></svg>
+                    </button>
+                    <button onclick="initiateCall({name:'${m.shop.replace(/'/g,"\\'")}',phone:'${m.phone}',role:'machine',context:'${m.name.replace(/'/g,"\\'")}'})" class="w-9 h-9 rounded-xl bg-[#ECFDF3] border border-[#16A34A]/20 flex items-center justify-center text-[#115E38]">
+                      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"/></svg>
+                    </button>
+                    <button onclick="openBookingSheet('machine','${m.id}')" class="h-9 px-3.5 rounded-xl bg-[#115E38] text-white text-[12px] font-bold active:scale-95 transition">${t('bookMachineBtn')}</button>
+                  </div>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      } else if (mode === 'labour') {
+        bodyHTML = `
+          <div class="px-4 pt-2 pb-4 space-y-3">
+            ${state.labours.map(l => `
+              <div class="p-3.5 rounded-3xl bg-white border ${state.selectedPinId===l.id ? 'border-[#D97706] ring-2 ring-[#D97706]/10' : 'border-[#E5EBE4]'} shadow-[0_2px_10px_rgba(15,23,42,0.03)]">
+                <div class="flex items-start gap-3">
+                  <div class="w-14 h-14 rounded-2xl bg-[#FFFBEB] border border-[#FDE68A] flex items-center justify-center shrink-0">${getLabourSVG(l.tag)}</div>
+                  <div class="flex-1 min-w-0">
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                      <span class="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full ${l.avail ? 'bg-[#ECFDF3] text-[#115E38]' : 'bg-slate-100 text-slate-500'}">
+                        ${l.avail ? `${l.availCount} ${t('workers')} ${t('availNow')}` : t('bookedFree')}
+                      </span>
+                      <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#FFFBEB] text-[#B45309]">${l.tag}</span>
+                    </div>
+                    <h3 class="font-bold text-[14px] text-[#111827] mt-1 truncate">${l.name}</h3>
+                    <div class="text-[11.5px] text-[#64748B] truncate">${l.lead} · ${l.dist} km · ★ ${l.rating}</div>
+                    <div class="text-[11px] text-[#64748B] mt-0.5">${l.desc}</div>
+                  </div>
+                </div>
+                <div class="mt-3 pt-2.5 border-t border-[#F1F5F0] flex items-center justify-between gap-2">
+                  <div class="tabular"><span class="font-extrabold text-[15px] text-[#111827]">₹${l.wage}</span><span class="text-[11px] text-[#64748B]">/worker${t('perDay')}</span></div>
+                  <div class="flex items-center gap-1.5">
+                    <button onclick="openShare('${l.name.replace(/'/g,"\\'")}','${l.lead.replace(/'/g,"\\'")}','₹${l.wage}/worker/day','${l.phone}')" class="w-9 h-9 rounded-xl bg-[#F7F9F6] border border-[#E5EBE4] flex items-center justify-center text-[#111827]">
+                      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"/></svg>
+                    </button>
+                    <button onclick="initiateCall({name:'${l.lead.replace(/'/g,"\\'")}',phone:'${l.phone}',role:'labour',context:'${l.name.replace(/'/g,"\\'")}'})" class="w-9 h-9 rounded-xl bg-[#FFFBEB] border border-[#FDE68A] flex items-center justify-center text-[#B45309]">
+                      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"/></svg>
+                    </button>
+                    <button onclick="openBookingSheet('labour','${l.id}')" class="h-9 px-3.5 rounded-xl bg-[#D97706] text-white text-[12px] font-bold active:scale-95 transition">${t('bookLabourBtn')}</button>
+                  </div>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      } else {
+        // FULL PLAN: Ready-Made Bundles + Custom Bundle Builder
+        const bm = state.machines.find(x => x.id === state.bundleMachId) || state.machines[0];
+        const bl = state.labours.find(x => x.id === state.bundleLabId) || state.labours[0];
+        const customTotal = bm.hr * 2 + bl.wage * state.bundleWorkers - 400;
+
+        bodyHTML = `
+          <div class="px-4 pt-2 pb-4 space-y-3.5">
+            <!-- Custom Bundle Builder Card -->
+            <div class="p-4 rounded-3xl bg-white border-2 border-[#115E38]/25 shadow-sm space-y-3">
+              <div class="flex items-center justify-between">
+                <div>
+                  <div class="font-extrabold text-[14.5px] text-[#111827]">${t('customBundleTitle')}</div>
+                  <div class="text-[11px] text-[#115E38] font-semibold">${t('customBundleSub')}</div>
+                </div>
+                <span class="px-2 py-0.5 rounded-full bg-[#ECFDF3] text-[#115E38] text-[10px] font-bold">-₹400</span>
+              </div>
+              <div class="grid grid-cols-1 gap-2">
+                <label class="text-[11px] font-bold text-[#64748B]">${t('selectMachine')}
+                  <select onchange="state.bundleMachId=this.value; save(); render()" class="mt-1 w-full h-10 px-3 rounded-xl bg-[#F7F9F6] border border-[#E5EBE4] text-[12.5px] font-semibold text-[#111827]">
+                    ${state.machines.map(m => `<option value="${m.id}" ${m.id===state.bundleMachId?'selected':''}>${m.name} (₹${m.hr}/hr)</option>`).join('')}
+                  </select>
+                </label>
+                <label class="text-[11px] font-bold text-[#64748B]">${t('selectCrew')}
+                  <select onchange="state.bundleLabId=this.value; save(); render()" class="mt-1 w-full h-10 px-3 rounded-xl bg-[#F7F9F6] border border-[#E5EBE4] text-[12.5px] font-semibold text-[#111827]">
+                    ${state.labours.map(l => `<option value="${l.id}" ${l.id===state.bundleLabId?'selected':''}>${l.name} (₹${l.wage}/d)</option>`).join('')}
+                  </select>
+                </label>
+              </div>
+              <div class="flex items-center justify-between bg-[#F7F9F6] p-2.5 rounded-2xl border border-[#E5EBE4]">
+                <span class="text-[12px] font-bold text-[#111827]">${t('workers')}</span>
+                <div class="flex items-center gap-3">
+                  <button onclick="if(state.bundleWorkers>1){state.bundleWorkers--; render();}" class="w-7 h-7 rounded-lg bg-white border border-[#E5EBE4] font-bold">−</button>
+                  <span class="font-extrabold text-[14px] tabular">${state.bundleWorkers}</span>
+                  <button onclick="if(state.bundleWorkers<15){state.bundleWorkers++; render();}" class="w-7 h-7 rounded-lg bg-white border border-[#E5EBE4] font-bold">+</button>
+                </div>
+              </div>
+              <div class="flex items-center justify-between pt-1">
+                <div>
+                  <div class="text-[10.5px] text-[#64748B]">2 hrs + ${state.bundleWorkers} workers − ₹400</div>
+                  <div class="font-extrabold text-[18px] text-[#115E38] tabular">₹${customTotal}</div>
+                </div>
+                <button onclick="openBookingSheet('full','custom')" class="h-10 px-4 rounded-xl bg-[#115E38] text-white text-[12.5px] font-bold active:scale-95 transition">${t('bookFullBtn')}</button>
+              </div>
+            </div>
+
+            <!-- Pre-Built Combo Packages -->
+            ${FULL_BUNDLES.map(b => {
+              const m = state.machines.find(x => x.id === b.machineId);
+              const l = state.labours.find(x => x.id === b.labourId);
+              const raw = m.hr * b.hrs + l.wage * b.workers * b.days;
+              const tot = raw - b.discount;
+              return `
+                <div class="p-4 rounded-3xl bg-white border border-[#E5EBE4] shadow-sm space-y-2.5">
+                  <div class="flex items-start justify-between gap-2">
+                    <div>
+                      <span class="px-2 py-0.5 rounded-full bg-[#ECFDF3] text-[#115E38] text-[10px] font-bold">${b.tag}</span>
+                      <h3 class="font-extrabold text-[14.5px] text-[#111827] mt-1">${b.name}</h3>
+                      <p class="text-[11.5px] text-[#64748B]">${b.desc}</p>
+                    </div>
+                  </div>
+                  <div class="flex items-center justify-between pt-2 border-t border-[#F1F5F0]">
+                    <div class="tabular">
+                      <span class="line-through text-[11px] text-[#64748B] mr-1">₹${raw}</span>
+                      <span class="font-extrabold text-[16px] text-[#111827]">₹${tot}</span>
+                    </div>
+                    <button onclick="openBookingSheet('full','${b.id}')" class="h-9 px-3.5 rounded-xl bg-[#111827] text-white text-[12px] font-bold active:scale-95 transition">${t('bookFullBtn')}</button>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `;
+      }
+
+      container.innerHTML = `
+        <div class="fade-in">
+          <!-- Planner Callout Banner -->
+          <div onclick="setTab('planner')" class="mx-4 mt-3 p-3 rounded-2xl bg-[#115E38] text-white flex items-center justify-between gap-2 cursor-pointer shadow-sm active:scale-[0.99] transition">
+            <div class="min-w-0">
+              <div class="text-[12.5px] font-bold truncate">📐 ${t('plannerBannerTitle')}</div>
+              <div class="text-[10.5px] text-emerald-100 truncate">${t('plannerBannerSub')}</div>
+            </div>
+            <svg class="w-4 h-4 shrink-0 text-emerald-200" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+          </div>
+
+          <!-- 3-Way Segmented Booking Mode Bar -->
+          <div class="px-4 pt-3">
+            <div class="grid grid-cols-3 gap-1 p-1 rounded-2xl bg-white border border-[#E5EBE4] shadow-sm">
+              <button onclick="setExploreMode('machine')" class="py-2 rounded-xl text-[11px] font-bold transition ${mode==='machine' ? 'bg-[#115E38] text-white shadow-sm' : 'text-[#64748B]'}">${t('modeMachine')}</button>
+              <button onclick="setExploreMode('labour')" class="py-2 rounded-xl text-[11px] font-bold transition ${mode==='labour' ? 'bg-[#D97706] text-white shadow-sm' : 'text-[#64748B]'}">${t('modeLabour')}</button>
+              <button onclick="setExploreMode('full')" class="py-2 rounded-xl text-[11px] font-bold transition ${mode==='full' ? 'bg-[#111827] text-white shadow-sm' : 'text-[#64748B]'}">${t('modeFull')}</button>
+            </div>
+          </div>
+
+          <!-- Vector Map -->
+          <div class="px-4 pt-3 pb-1">
+            <div class="relative w-full h-[180px] rounded-3xl border border-[#E5EBE4] bg-[#ECF3EA] overflow-hidden">
+              <svg viewBox="0 0 400 180" class="w-full h-full">
+                <rect x="10" y="12" width="115" height="62" rx="12" fill="#E1ECE0"/>
+                <rect x="145" y="12" width="120" height="58" rx="12" fill="#E5EFE4"/>
+                <rect x="285" y="14" width="102" height="68" rx="12" fill="#E1ECE0"/>
+                <rect x="18" y="98" width="132" height="68" rx="12" fill="#E3EDE2"/>
+                <rect x="242" y="102" width="142" height="64" rx="12" fill="#E1ECE0"/>
+                <path d="M-10 155 Q120 128 210 144 T410 116" stroke="#BAE6FD" stroke-width="8" fill="none"/>
+                <path d="M0 84 Q180 74 400 92" stroke="#FFFFFF" stroke-width="6" fill="none"/>
+                <path d="M134 0 L165 180" stroke="#FFFFFF" stroke-width="5" fill="none"/>
+                <g transform="translate(200, 88)">
+                  <circle r="15" fill="#2563EB" fill-opacity="0.16"/>
+                  <circle r="6" fill="#2563EB" stroke="#FFF" stroke-width="2.5"/>
+                  <rect x="-30" y="9" width="60" height="15" rx="7.5" fill="#111827"/>
+                  <text x="0" y="19.5" text-anchor="middle" fill="#FFF" font-size="8" font-weight="700">${t('yourFarm')}</text>
+                </g>
+              </svg>
+              ${pinsHTML}
+              <div class="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-white/95 border border-[#E5EBE4] text-[10px] font-bold text-[#111827]">${t('weather')}</div>
+            </div>
+          </div>
+
+          ${bodyHTML}
+        </div>
+      `;
+    }
+
+    /* =========================================================================
+       7. SMART LAND DIMENSIONS PLANNER TAB
+       ========================================================================= */
+    function computeAreaAcres() {
+      const p = state.planner;
+      if (p.inputMode === 'area') {
+        if (p.areaUnit === 'acres') return Math.max(0.1, Number(p.areaVal) || 0.1);
+        if (p.areaUnit === 'guntas') return Math.max(0.1, (Number(p.areaVal) || 4) / 40);
+        if (p.areaUnit === 'hectares') return Math.max(0.1, (Number(p.areaVal) || 0.5) * 2.47105);
+        return Math.max(0.1, (Number(p.areaVal) || 4356) / 43560);
+      } else {
+        const l = Number(p.lenVal) || 100;
+        const w = Number(p.widVal) || 100;
+        const sqFt = p.dimUnit === 'ft' ? l * w : l * w * 10.7639;
+        return Math.max(0.1, sqFt / 43560);
+      }
+    }
+
+    function applySampleLand(acres, crop, label) {
+      state.planner.inputMode = 'area';
+      state.planner.areaUnit = 'acres';
+      state.planner.areaVal = acres;
+      state.planner.crop = crop;
+      state.planner.uploadedFile = label;
+      state.planner.scanPreview = true;
+      save(); render();
+      setTimeout(() => { state.planner.scanPreview = false; save(); render(); toast(`Auto-read: ${acres} acres · ${CROP_NORMS[crop].label}`); }, 950);
+    }
+
+    function handleLandFileUpload(ev) {
+      const file = ev.target.files && ev.target.files[0];
+      if (!file) return;
+      state.planner.uploadedFile = file.name;
+      if (file.name.endsWith('.csv') || file.name.endsWith('.txt')) {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const nums = (String(reader.result).match(/\d+(\.\d+)?/g) || []).map(Number);
+          if (nums.length >= 2) {
+            state.planner.inputMode = 'dim';
+            state.planner.lenVal = nums[0];
+            state.planner.widVal = nums[1];
+          } else if (nums.length === 1) {
+            state.planner.inputMode = 'area';
+            state.planner.areaUnit = 'acres';
+            state.planner.areaVal = nums[0];
+          }
+          save(); render(); toast('Parsed land dimensions from file!');
+        };
+        reader.readAsText(file);
+      } else {
+        state.planner.scanPreview = true;
+        save(); render();
+        setTimeout(() => {
+          state.planner.scanPreview = false;
+          save(); render();
+          toast('Demo Auto-Read complete — verify dimensions below');
+        }, 1200);
+      }
+    }
+
+    function renderPlanner(container) {
+      const p = state.planner;
+      const acres = computeAreaAcres();
+      const guntas = Math.round(acres * 40);
+      const hectares = (acres * 0.404686).toFixed(2);
+      const sqFt = Math.round(acres * 43560).toLocaleString();
+
+      const norm = CROP_NORMS[p.crop] || CROP_NORMS.paddy;
+      const mach = state.machines.find(x => x.id === norm.machId) || state.machines[0];
+      const lab = state.labours.find(x => x.id === norm.labId) || state.labours[0];
+
+      const stageMult = p.stage === 'Full Cycle' ? 1 : 0.45;
+      const totalMachHrs = Math.max(1, Math.ceil(acres * norm.machHrsPerAc * stageMult));
+      const machUnits = Math.max(1, Math.ceil(totalMachHrs / (p.targetDays * 6)));
+      const totalMandays = Math.max(1, Math.ceil(acres * norm.labMandaysPerAc * stageMult));
+      const workersPerDay = Math.max(1, Math.ceil(totalMandays / p.targetDays));
+
+      const machCost = totalMachHrs * mach.hr;
+      const labCost = workersPerDay * p.targetDays * lab.wage;
+      const fullCost = Math.max(500, machCost + labCost - 450);
+      const manualOnlyCost = Math.ceil(acres * norm.manualMandaysPerAc * stageMult) * 580;
+      const savings = Math.max(450, manualOnlyCost - fullCost);
+
+      // Dynamic plot aspect ratio for SVG
+      const aspect = p.inputMode === 'dim' ? Math.max(0.45, Math.min(2.2, (p.lenVal || 100) / (p.widVal || 100))) : 1.5;
+      const rectW = aspect >= 1 ? 190 : 190 * aspect;
+      const rectH = aspect >= 1 ? 110 / aspect : 110;
+
+      container.innerHTML = `
+        <div class="p-4 space-y-4 fade-in">
+          <div>
+            <h2 class="font-extrabold text-[17px] text-[#111827]">${t('plannerTitle')}</h2>
+            <p class="text-[12px] text-[#64748B]">${t('plannerSub')}</p>
+          </div>
+
+          <!-- Upload Zone + Quick Sample Chips -->
+          <div class="p-4 rounded-3xl bg-white border border-dashed border-[#16A34A] relative overflow-hidden">
+            ${p.scanPreview ? '<div class="scan-line"></div>' : ''}
+            <label class="flex flex-col items-center justify-center text-center cursor-pointer py-2">
+              <div class="w-10 h-10 rounded-2xl bg-[#ECFDF3] text-[#115E38] flex items-center justify-center mb-2">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+              </div>
+              <div class="text-[13px] font-bold text-[#111827]">${p.uploadedFile ? p.uploadedFile : t('uploadTitle')}</div>
+              <div class="text-[11px] text-[#64748B]">${p.scanPreview ? 'Scanning land dimensions...' : t('uploadHint')}</div>
+              <input type="file" accept="image/*,.pdf,.csv,.txt" class="hidden" onchange="handleLandFileUpload(event)" />
+            </label>
+            <div class="flex flex-wrap justify-center gap-1.5 mt-2.5 pt-2.5 border-t border-[#F1F5F0]">
+              <button onclick="applySampleLand(2.5,'paddy','Sample: 2.5 Ac Paddy RTC')" class="px-2.5 py-1 rounded-full bg-[#F7F9F6] border border-[#E5EBE4] text-[10.5px] font-bold text-[#115E38]">${t('samplePad')}</button>
+              <button onclick="applySampleLand(4,'ragi','Sample: 4 Ac Ragi Plot')" class="px-2.5 py-1 rounded-full bg-[#F7F9F6] border border-[#E5EBE4] text-[10.5px] font-bold text-[#115E38]">${t('sampleRagi')}</button>
+              <button onclick="applySampleLand(1.2,'tomato','Sample: 1.2 Ac Tomato')" class="px-2.5 py-1 rounded-full bg-[#F7F9F6] border border-[#E5EBE4] text-[10.5px] font-bold text-[#115E38]">${t('sampleTom')}</button>
+            </div>
+          </div>
+
+          <!-- Manual Dimensions & Scaled Plot SVG -->
+          <div class="p-4 rounded-3xl bg-white border border-[#E5EBE4] space-y-3 shadow-sm">
+            <div class="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-[#F7F9F6]">
+              <button onclick="state.planner.inputMode='area'; save(); render()" class="py-1.5 rounded-lg text-[11.5px] font-bold ${p.inputMode==='area' ? 'bg-white text-[#111827] shadow-sm' : 'text-[#64748B]'}">${t('manualArea')}</button>
+              <button onclick="state.planner.inputMode='dim'; save(); render()" class="py-1.5 rounded-lg text-[11.5px] font-bold ${p.inputMode==='dim' ? 'bg-white text-[#111827] shadow-sm' : 'text-[#64748B]'}">${t('manualDim')}</button>
+            </div>
+
+            ${p.inputMode === 'area' ? `
+              <div class="grid grid-cols-2 gap-2">
+                <input type="number" step="0.1" min="0.1" value="${p.areaVal}" oninput="state.planner.areaVal=this.value; save(); render()" class="h-10 px-3 rounded-xl bg-[#F7F9F6] border border-[#E5EBE4] font-bold text-[14px] tabular" />
+                <select onchange="state.planner.areaUnit=this.value; save(); render()" class="h-10 px-3 rounded-xl bg-[#F7F9F6] border border-[#E5EBE4] font-semibold text-[12.5px]">
+                  <option value="acres" ${p.areaUnit==='acres'?'selected':''}>Acres</option>
+                  <option value="guntas" ${p.areaUnit==='guntas'?'selected':''}>Guntas (40 = 1 Ac)</option>
+                  <option value="hectares" ${p.areaUnit==='hectares'?'selected':''}>Hectares</option>
+                  <option value="sqft" ${p.areaUnit==='sqft'?'selected':''}>Sq. Feet</option>
+                </select>
+              </div>
+            ` : `
+              <div class="grid grid-cols-3 gap-2">
+                <input type="number" min="10" value="${p.lenVal}" oninput="state.planner.lenVal=this.value; save(); render()" placeholder="Length" class="h-10 px-2.5 rounded-xl bg-[#F7F9F6] border border-[#E5EBE4] font-bold text-[13px] tabular" />
+                <input type="number" min="10" value="${p.widVal}" oninput="state.planner.widVal=this.value; save(); render()" placeholder="Width" class="h-10 px-2.5 rounded-xl bg-[#F7F9F6] border border-[#E5EBE4] font-bold text-[13px] tabular" />
+                <select onchange="state.planner.dimUnit=this.value; save(); render()" class="h-10 px-2 rounded-xl bg-[#F7F9F6] border border-[#E5EBE4] font-semibold text-[12px]">
+                  <option value="ft" ${p.dimUnit==='ft'?'selected':''}>Feet</option>
+                  <option value="m" ${p.dimUnit==='m'?'selected':''}>Meters</option>
+                </select>
+              </div>
+            `}
+
+            <!-- Scaled Plot Diagram -->
+            <div class="rounded-2xl bg-[#ECF3EA] border border-[#E5EBE4] p-2.5 flex flex-col items-center">
+              <svg viewBox="0 0 260 130" class="w-full h-[110px]">
+                <rect x="${(260-rectW)/2}" y="${(130-rectH)/2}" width="${rectW}" height="${rectH}" rx="6" fill="#DCFCE7" stroke="#115E38" stroke-width="2" stroke-dasharray="5 3"/>
+                <line x1="${(260-rectW)/2 + 12}" y1="${(130-rectH)/2 + rectH*0.33}" x2="${(260+rectW)/2 - 12}" y2="${(130-rectH)/2 + rectH*0.33}" stroke="#16A34A" stroke-opacity="0.35" stroke-width="1.5"/>
+                <line x1="${(260-rectW)/2 + 12}" y1="${(130-rectH)/2 + rectH*0.66}" x2="${(260+rectW)/2 - 12}" y2="${(130-rectH)/2 + rectH*0.66}" stroke="#16A34A" stroke-opacity="0.35" stroke-width="1.5"/>
+                <text x="130" y="69" text-anchor="middle" fill="#115E38" font-size="11.5" font-weight="800">${acres.toFixed(2)} Acres</text>
+              </svg>
+              <div class="text-[10.5px] font-semibold text-[#115E38] tabular">${guntas} Guntas · ${hectares} Ha · ${sqFt} sq.ft</div>
+            </div>
+
+            <!-- Crop, Stage & Target Days -->
+            <div>
+              <div class="text-[10.5px] font-bold text-[#64748B] uppercase mb-1.5">${t('cropLabel')}</div>
+              <div class="flex flex-wrap gap-1.5">
+                ${Object.entries(CROP_NORMS).map(([k, v]) => `<button onclick="state.planner.crop='${k}'; save(); render()" class="px-2.5 py-1 rounded-xl text-[11px] font-semibold border ${p.crop===k ? 'bg-[#115E38] text-white border-[#115E38]' : 'bg-white text-[#64748B] border-[#E5EBE4]'}">${v.label}</button>`).join('')}
+              </div>
+            </div>
+            <div class="flex items-center justify-between pt-1">
+              <span class="text-[11.5px] font-bold text-[#111827]">${t('targetDays')}: <span class="text-[#115E38] tabular">${p.targetDays}d</span></span>
+              <input type="range" min="1" max="5" value="${p.targetDays}" oninput="state.planner.targetDays=Number(this.value); save(); render()" class="w-36 accent-[#115E38]" />
+            </div>
+          </div>
+
+          <!-- Smart Recommendations Output -->
+          <div class="p-4 rounded-3xl bg-white border border-[#E5EBE4] space-y-3 shadow-sm">
+            <div class="grid grid-cols-2 gap-2.5">
+              <div class="p-3 rounded-2xl bg-[#ECFDF3] border border-[#16A34A]/20">
+                <div class="text-[10px] font-bold text-[#115E38] uppercase">${t('recMachines')}</div>
+                <div class="font-extrabold text-[13.5px] text-[#111827] mt-1">${machUnits}× ${mach.name.split(' ')[0]}</div>
+                <div class="text-[11px] text-[#115E38] tabular">${totalMachHrs} hrs · ₹${machCost.toLocaleString()}</div>
+              </div>
+              <div class="p-3 rounded-2xl bg-[#FFFBEB] border border-[#FDE68A]">
+                <div class="text-[10px] font-bold text-[#B45309] uppercase">${t('recLabours')}</div>
+                <div class="font-extrabold text-[13.5px] text-[#111827] mt-1">${workersPerDay} Workers/day</div>
+                <div class="text-[11px] text-[#B45309] tabular">${totalMandays} man-days · ₹${labCost.toLocaleString()}</div>
+              </div>
+            </div>
+
+            <!-- Comparison Strip -->
+            <div class="p-3 rounded-2xl bg-[#F7F9F6] border border-[#E5EBE4] flex items-center justify-between text-[11.5px]">
+              <div>
+                <div class="font-bold text-[#111827]">${t('compareTitle')}</div>
+                <div class="text-[#64748B] tabular">Manual: ₹${manualOnlyCost.toLocaleString()} vs Full: <span class="font-bold text-[#115E38]">₹${fullCost.toLocaleString()}</span></div>
+              </div>
+              <span class="px-2 py-1 rounded-xl bg-[#ECFDF3] text-[#115E38] font-extrabold tabular">Save ₹${savings.toLocaleString()}</span>
+            </div>
+
+            <!-- 4 Handoff Action Buttons -->
+            <div class="space-y-2 pt-1">
+              <button onclick="handoffFullPlan('${mach.id}','${lab.id}',${workersPerDay},${totalMachHrs},${fullCost})" class="w-full h-11 rounded-xl bg-[#115E38] text-white text-[12.5px] font-bold active:scale-[0.98] transition">${t('handoffFull')} (₹${fullCost.toLocaleString()})</button>
+              <div class="grid grid-cols-2 gap-2">
+                <button onclick="state.exploreMode='machine'; state.machCat='${mach.cat}'; setTab('explore')" class="h-9 rounded-xl bg-white border border-[#115E38] text-[#115E38] text-[11.5px] font-bold">${t('handoffMach')}</button>
+                <button onclick="state.exploreMode='labour'; state.bundleWorkers=${workersPerDay}; setTab('explore')" class="h-9 rounded-xl bg-white border border-[#D97706] text-[#B45309] text-[11.5px] font-bold">${t('handoffLab')}</button>
+              </div>
+              <button onclick="handoffScheme(${acres})" class="w-full h-9 rounded-xl bg-[#F7F9F6] border border-[#E5EBE4] text-[#111827] text-[11.5px] font-bold">${t('handoffScheme')}</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function handoffFullPlan(machId, labId, workers, hrs, estTotal) {
+      state.bundleMachId = machId;
+      state.bundleLabId = labId;
+      state.bundleWorkers = workers;
+      openBookingSheet('full', 'custom', estTotal);
+    }
+
+    function handoffScheme(acres) {
+      state.quiz.land = acres < 2.5 ? 'marginal' : (acres <= 5 ? 'small' : 'large');
+      save();
+      setTab('schemes');
+      toast(`Auto-selected land size: ${state.quiz.land}`);
+    }
+
+    /* =========================================================================
+       8. BOOKING SHEET (MACHINE / LABOUR / FULL PLAN)
+       ========================================================================= */
+    let draft = { type: 'machine', id: 'm1', mode: 'instant', slot: 'Morning 6–9 AM', units: 2, workers: 5, split: false, presetTotal: null };
+
+    function openBookingSheet(type, id, presetTotal = null) {
+      draft = { type, id, mode: 'instant', slot: 'Morning 6–9 AM', units: 2, workers: state.bundleWorkers || 5, split: false, presetTotal };
+      renderBookingSheet();
+    }
+
+    function renderBookingSheet() {
+      let title = '', subtitle = '', total = 0;
+      if (draft.type === 'machine') {
+        const m = state.machines.find(x => x.id === draft.id) || state.machines[0];
+        title = m.name; subtitle = `${m.shop} · ₹${m.hr}/hr`;
+        total = m.hr * draft.units;
+      } else if (draft.type === 'labour') {
+        const l = state.labours.find(x => x.id === draft.id) || state.labours[0];
+        title = l.name; subtitle = `${l.lead} · ₹${l.wage}/worker/day`;
+        total = l.wage * draft.workers * draft.units;
+      } else {
+        if (draft.id === 'custom') {
+          const bm = state.machines.find(x => x.id === state.bundleMachId) || state.machines[0];
+          const bl = state.labours.find(x => x.id === state.bundleLabId) || state.labours[0];
+          title = `Custom Full Plan`; subtitle = `${bm.name} + ${draft.workers}× ${bl.name}`;
+          total = draft.presetTotal || (bm.hr * 2 + bl.wage * draft.workers - 400);
+        } else {
+          const b = FULL_BUNDLES.find(x => x.id === draft.id) || FULL_BUNDLES[0];
+          const bm = state.machines.find(x => x.id === b.machineId);
+          const bl = state.labours.find(x => x.id === b.labourId);
+          title = b.name; subtitle = b.desc;
+          total = bm.hr * b.hrs + bl.wage * b.workers * b.days - b.discount;
+        }
+      }
+      if (draft.split) total = Math.max(200, total - 120);
+
+      openModal(`
+        <div class="w-full bg-white rounded-t-[32px] p-5 sheet-enter border-t border-[#E5EBE4]">
+          <div class="w-10 h-1 rounded-full bg-slate-200 mx-auto mb-3"></div>
+          <div class="flex items-start justify-between mb-4">
+            <div>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${draft.type==='labour' ? 'bg-[#FFFBEB] text-[#B45309]' : 'bg-[#ECFDF3] text-[#115E38]'}">${draft.type}</span>
+              <h3 class="font-extrabold text-[16px] text-[#111827] mt-1">${title}</h3>
+              <p class="text-[11.5px] text-[#64748B]">${subtitle}</p>
+            </div>
+            <button onclick="closeModal()" class="w-8 h-8 rounded-full bg-[#F7F9F6] border border-[#E5EBE4] flex items-center justify-center">✕</button>
+          </div>
+
+          <div class="grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-[#F7F9F6] mb-3">
+            <button onclick="draft.mode='instant'; renderBookingSheet()" class="h-9 rounded-xl text-[11.5px] font-bold ${draft.mode==='instant' ? 'bg-white text-[#111827] shadow-sm' : 'text-[#64748B]'}">${t('bookNow')}</button>
+            <button onclick="draft.mode='sched'; renderBookingSheet()" class="h-9 rounded-xl text-[11.5px] font-bold ${draft.mode==='sched' ? 'bg-white text-[#111827] shadow-sm' : 'text-[#64748B]'}">${t('prefTime')}</button>
+          </div>
+
+          ${draft.mode === 'sched' ? `
+            <div class="grid grid-cols-3 gap-1.5 mb-3">
+              ${['Morning 6–9 AM', 'Mid-day', 'Evening'].map(s => `<button onclick="draft.slot='${s}'; renderBookingSheet()" class="py-2 rounded-xl text-[10.5px] font-bold border ${draft.slot===s ? 'bg-[#115E38] text-white border-[#115E38]' : 'bg-white text-[#64748B] border-[#E5EBE4]'}">${s}</button>`).join('')}
+            </div>
+          ` : ''}
+
+          ${draft.type === 'labour' ? `
+            <div class="grid grid-cols-2 gap-2.5 mb-3">
+              <div class="p-2.5 rounded-2xl bg-[#F7F9F6] border border-[#E5EBE4] flex items-center justify-between">
+                <span class="text-[11.5px] font-bold">${t('workers')}</span>
+                <div class="flex items-center gap-2">
+                  <button onclick="if(draft.workers>1){draft.workers--; renderBookingSheet();}" class="w-6 h-6 rounded bg-white border font-bold">−</button>
+                  <span class="font-bold text-[13px] tabular">${draft.workers}</span>
+                  <button onclick="if(draft.workers<15){draft.workers++; renderBookingSheet();}" class="w-6 h-6 rounded bg-white border font-bold">+</button>
+                </div>
+              </div>
+              <div class="p-2.5 rounded-2xl bg-[#F7F9F6] border border-[#E5EBE4] flex items-center justify-between">
+                <span class="text-[11.5px] font-bold">${t('days')}</span>
+                <div class="flex items-center gap-2">
+                  <button onclick="if(draft.units>1){draft.units--; renderBookingSheet();}" class="w-6 h-6 rounded bg-white border font-bold">−</button>
+                  <span class="font-bold text-[13px] tabular">${draft.units}</span>
+                  <button onclick="if(draft.units<7){draft.units++; renderBookingSheet();}" class="w-6 h-6 rounded bg-white border font-bold">+</button>
+                </div>
+              </div>
+            </div>
+          ` : ''}
+
+          <div onclick="draft.split=!draft.split; renderBookingSheet()" class="p-3 rounded-2xl bg-[#F7F9F6] border border-[#E5EBE4] flex items-center justify-between mb-4 cursor-pointer">
+            <span class="text-[12px] font-semibold text-[#111827]">${t('splitTransport')}</span>
+            <div class="ios-switch ${draft.split ? 'bg-[#16A34A]' : 'bg-slate-300'}"><div class="ios-switch-knob ${draft.split ? 'translate-x-[18px]' : ''}"></div></div>
+          </div>
+
+          <div class="flex items-center justify-between mb-3 px-1">
+            <span class="text-[13px] font-semibold text-[#64748B]">${t('estTotal')}</span>
+            <span class="text-[20px] font-extrabold text-[#111827] tabular">₹${total.toLocaleString()}</span>
+          </div>
+          <button onclick="confirmBooking('${title.replace(/'/g,"\\'")}','${subtitle.replace(/'/g,"\\'")}',${total})" class="w-full h-12 rounded-2xl bg-[#115E38] text-white font-bold text-[14px] active:scale-[0.98] transition">${t('confirmBooking')}</button>
+        </div>
+      `);
+    }
+
+    function confirmBooking(title, subtitle, total) {
+      state.activeBooking = {
+        id: 'bk_' + Date.now(),
+        type: draft.type,
+        title,
+        subtitle,
+        lead: 'Ramesh Gowda',
+        veh: 'KA-11-T-8821',
+        phone: '+91 98450 11223',
+        slotText: draft.mode === 'instant' ? 'Instant Dispatch' : draft.slot,
+        startOtp: '4821',
+        endOtp: '9154',
+        status: 'en_route',
+        progress: 18,
+        eta: 5,
+        elapsedSec: 0,
+        total
+      };
+      state.ownerRequests.unshift({
+        id: state.activeBooking.id,
+        type: draft.type,
+        farmer: 'You (Plot #14)',
+        village: 'Mandya Belt · 1.2 km',
+        item: title,
+        slot: state.activeBooking.slotText,
+        amount: total
+      });
+      save(); closeModal(); state.tab = 'bookings'; startTrackingLoop(); toast('Booking confirmed! Tracking live.'); render();
+    }
+
+    /* =========================================================================
+       9. BOOKINGS TAB (LIVE TRACKING, OTP TIMER & DIGITAL RECEIPT)
+       ========================================================================= */
+    function startTrackingLoop() {
+      clearInterval(trackInt);
+      trackInt = setInterval(() => {
+        const b = state.activeBooking;
+        if (!b || b.status !== 'en_route') { clearInterval(trackInt); return; }
+        b.progress = Math.min(100, b.progress + 10);
+        b.eta = Math.max(0, Math.ceil((100 - b.progress) / 18));
+        if (b.progress >= 100) { b.status = 'arrived'; clearInterval(trackInt); }
+        save();
+        if (state.role === 'farmer' && state.tab === 'bookings') renderBookings(document.getElementById('main-content'));
+      }, 1500);
+    }
+
+    function startWork() {
+      if (!state.activeBooking) return;
+      clearInterval(trackInt);
+      state.activeBooking.status = 'working';
+      state.activeBooking.progress = 100;
+      save();
+      clearInterval(workInt);
+      workInt = setInterval(() => {
+        if (!state.activeBooking || state.activeBooking.status !== 'working') { clearInterval(workInt); return; }
+        state.activeBooking.elapsedSec += 1;
+        save();
+        const el = document.getElementById('wk-timer');
+        if (el) el.textContent = fmtTime(state.activeBooking.elapsedSec);
+      }, 1000);
+      render();
+    }
+
+    function finishWork() {
+      const b = state.activeBooking;
+      if (!b) return;
+      clearInterval(workInt);
+      const rec = { id: b.id, type: b.type, title: b.title, date: '21 Dec 2026', dur: b.elapsedSec ? fmtTime(b.elapsedSec) : '01:00:00', total: b.total, otp: b.endOtp, targetId: 'm1' };
+      state.pastBookings.unshift(rec);
+      state.ownerEarnings += b.total;
+      state.activeBooking = null;
+      save(); render();
+      openModal(`
+        <div class="w-full bg-white rounded-t-[32px] p-6 sheet-enter text-center border-t border-[#E5EBE4]">
+          <div class="w-12 h-12 rounded-2xl bg-[#ECFDF3] text-[#115E38] mx-auto flex items-center justify-center mb-2">✓</div>
+          <h3 class="font-extrabold text-[17px]">Digital Work Receipt</h3>
+          <p class="text-[11.5px] text-[#64748B]">OTP Verified #${rec.otp} · ${rec.dur}</p>
+          <div class="my-4 p-4 rounded-2xl bg-[#F7F9F6] border border-[#E5EBE4] flex justify-between items-center">
+            <span class="font-bold text-[13px]">${rec.title}</span>
+            <span class="font-extrabold text-[18px] text-[#115E38] tabular">₹${rec.total.toLocaleString()}</span>
+          </div>
+          <button onclick="closeModal(); toast('Receipt saved!')" class="w-full h-11 rounded-xl bg-[#115E38] text-white font-bold text-[13.5px]">Save / Share Receipt</button>
+        </div>
+      `);
+    }
+
+    function renderBookings(container) {
+      const b = state.activeBooking;
+      const badgeCls = b && b.type === 'labour' ? 'bg-[#FFFBEB] text-[#B45309]' : (b && b.type === 'full' ? 'bg-[#111827] text-white' : 'bg-[#ECFDF3] text-[#115E38]');
+      container.innerHTML = `
+        <div class="p-4 space-y-5 fade-in">
+          <div>
+            <h2 class="font-extrabold text-[16px] text-[#111827] mb-3">${t('activeTrip')}</h2>
+            ${!b ? `<div class="p-6 rounded-3xl bg-white border border-[#E5EBE4] text-center text-[13px] font-semibold text-[#64748B]">${t('noActive')}</div>` : `
+              <div class="rounded-3xl bg-white border border-[#E5EBE4] overflow-hidden shadow-sm">
+                <div class="relative h-[120px] bg-[#ECF3EA] border-b border-[#E5EBE4]">
+                  <svg viewBox="0 0 400 120" class="w-full h-full">
+                    <line x1="40" y1="68" x2="355" y2="68" stroke="#CBD5E1" stroke-width="4" stroke-dasharray="6 6"/>
+                    <line x1="40" y1="68" x2="${40 + (b.progress/100)*315}" y2="68" stroke="#115E38" stroke-width="4"/>
+                    <circle cx="355" cy="68" r="7" fill="#2563EB" stroke="#FFF" stroke-width="2.5"/>
+                    <circle cx="${40 + (b.progress/100)*315}" cy="68" r="9" fill="#115E38" stroke="#FFF" stroke-width="2.5"/>
+                  </svg>
+                  <span class="absolute top-3 left-3 px-2.5 py-0.5 rounded-full text-[10.5px] font-bold uppercase ${badgeCls}">${b.type}</span>
+                  <span class="absolute top-3 right-3 px-2.5 py-0.5 rounded-full bg-white text-[#115E38] border border-[#E5EBE4] text-[10.5px] font-bold tabular">${b.status==='en_route' ? `ETA ${b.eta} min` : (b.status==='arrived' ? 'Arrived' : 'In Progress')}</span>
+                </div>
+                <div class="p-4 space-y-3">
+                  <div class="flex justify-between items-start gap-2">
+                    <div>
+                      <h3 class="font-extrabold text-[14.5px] text-[#111827]">${b.title}</h3>
+                      <p class="text-[11.5px] text-[#64748B]">${b.subtitle}</p>
+                    </div>
+                    <div class="text-right shrink-0">
+                      <div class="text-[9.5px] font-bold text-[#64748B] uppercase">${b.status==='working' ? t('endOtp') : t('startOtp')}</div>
+                      <div class="font-mono font-extrabold text-[15px] text-[#115E38] bg-[#ECFDF3] px-2 py-0.5 rounded-lg">${b.status==='working' ? b.endOtp : b.startOtp}</div>
+                    </div>
+                  </div>
+                  <div class="flex items-center justify-between p-2.5 rounded-2xl bg-[#F7F9F6] border border-[#E5EBE4]">
+                    <div class="text-[12px] font-bold text-[#111827]">${b.lead} <span class="text-[#64748B] font-normal">· ${b.veh}</span></div>
+                    <button onclick="initiateCall({name:'${b.lead}',phone:'${b.phone}',role:'${b.type}',context:'${b.title}'})" class="h-8 px-3 rounded-xl bg-white border border-[#E5EBE4] text-[#115E38] text-[11.5px] font-bold">${t('callOp')}</button>
+                  </div>
+                  ${b.status === 'working' ? `
+                    <div class="p-3 rounded-2xl bg-[#ECFDF3] border border-[#16A34A]/20 flex justify-between items-center">
+                      <span class="text-[12px] font-bold text-[#115E38]">${t('workTimer')}</span>
+                      <span id="wk-timer" class="font-mono font-extrabold text-[16px] text-[#115E38] tabular">${fmtTime(b.elapsedSec)}</span>
+                    </div>
+                    <button onclick="finishWork()" class="w-full h-11 rounded-xl bg-[#111827] text-white text-[12.5px] font-bold">${t('simEnd')}</button>
+                  ` : `<button onclick="startWork()" class="w-full h-11 rounded-xl bg-[#115E38] text-white text-[12.5px] font-bold">${t('simStart')}</button>`}
+                </div>
+              </div>
+            `}
+          </div>
+
+          <div>
+            <h2 class="font-extrabold text-[15px] text-[#111827] mb-2.5">${t('pastTrips')}</h2>
+            <div class="space-y-2">
+              ${state.pastBookings.map(p => `
+                <div class="p-3.5 rounded-2xl bg-white border border-[#E5EBE4] flex justify-between items-center">
+                  <div class="min-w-0">
+                    <div class="font-bold text-[13px] text-[#111827] truncate">${p.title}</div>
+                    <div class="text-[11px] text-[#64748B] tabular">${p.date} · ${p.dur} · OTP #${p.otp}</div>
+                  </div>
+                  <div class="text-right shrink-0">
+                    <div class="font-extrabold text-[14px] tabular">₹${p.total.toLocaleString()}</div>
+                    <button onclick="setTab('explore')" class="text-[10.5px] font-bold text-[#115E38]">${t('rebook')}</button>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    /* =========================================================================
+       10. SCHEMES TAB (VERIFIED 2026 KARNATAKA & CENTRAL)
+       ========================================================================= */
+    function renderSchemes(container) {
+      const q = state.quiz;
+      const list = SCHEMES.filter(s => (s.state === 'ALL' || s.state === q.state) && s.roles.includes(q.land) && (q.need === 'all' || s.needs.includes(q.need)));
+      const pill = (k, v, l) => `<button onclick="state.quiz.${k}='${v}'; save(); render()" class="px-2.5 py-1 rounded-xl text-[10.5px] font-bold border ${q[k]===v ? 'bg-[#115E38] text-white border-[#115E38]' : 'bg-white text-[#64748B] border-[#E5EBE4]'}">${l}</button>`;
+
+      container.innerHTML = `
+        <div class="p-4 space-y-4 fade-in">
+          <div class="flex items-center justify-between">
+            <h2 class="font-extrabold text-[16px] text-[#111827]">${t('schemesTitle')}</h2>
+            <span class="px-2.5 py-1 rounded-full bg-[#ECFDF3] text-[#115E38] text-[11px] font-bold tabular">${list.length} ${t('eligFound')}</span>
+          </div>
+          <div class="p-4 rounded-3xl bg-white border border-[#E5EBE4] space-y-2.5">
+            <div><div class="text-[10px] font-bold text-[#64748B] uppercase mb-1">${t('qState')}</div><div class="flex flex-wrap gap-1.5">${pill('state','Karnataka','Karnataka')}${pill('state','Other','Other State')}</div></div>
+            <div><div class="text-[10px] font-bold text-[#64748B] uppercase mb-1">${t('qLand')}</div><div class="flex flex-wrap gap-1.5">${pill('land','marginal','Marginal <2.5 ac')}${pill('land','small','Small 2.5–5 ac')}${pill('land','large','Large >5 ac')}${pill('land','labourer','Landless Labourer')}</div></div>
+            <div><div class="text-[10px] font-bold text-[#64748B] uppercase mb-1">${t('qCat')}</div><div class="flex flex-wrap gap-1.5">${pill('cat','general','General')}${pill('cat','scst','SC / ST')}${pill('cat','woman','Woman')}</div></div>
+            <div><div class="text-[10px] font-bold text-[#64748B] uppercase mb-1">${t('qNeed')}</div><div class="flex flex-wrap gap-1.5">${pill('need','all','All')}${pill('need','rent','Rent')}${pill('need','buy','Buy')}${pill('need','labour','Labour Welfare')}${pill('need','irrigation','Irrigation')}${pill('need','income','Income/Health')}</div></div>
+          </div>
+          <div class="space-y-3">
+            ${list.map(s => {
+              const title = s.title[state.lang] || s.title.en;
+              return `
+                <div class="p-4 rounded-3xl bg-white border border-[#E5EBE4] space-y-2.5 shadow-sm">
+                  <span class="inline-block px-2.5 py-0.5 rounded-full bg-[#ECFDF3] text-[#115E38] text-[10px] font-bold">${s.badge(q)}</span>
+                  <h3 class="font-extrabold text-[14px] text-[#111827]">${title}</h3>
+                  <p class="text-[12px] text-[#64748B] leading-relaxed">${s.summary(q)}</p>
+                  <details class="text-[11.5px] bg-[#F7F9F6] px-3 py-2 rounded-xl border border-[#E5EBE4]">
+                    <summary class="font-bold cursor-pointer">${t('docs')} (${s.docs.length})</summary>
+                    <ul class="mt-1.5 pl-4 list-disc text-[#64748B] space-y-0.5">${s.docs.map(d => `<li>${d}</li>`).join('')}</ul>
+                  </details>
+                  <div class="flex gap-2">
+                    <button onclick="speakText('${s.id}','${(title + '. ' + s.summary(q)).replace(/'/g,"\\'")}')" class="h-9 px-3 rounded-xl bg-[#F7F9F6] border border-[#E5EBE4] text-[11.5px] font-bold">${speakingId===s.id ? t('stopListen') : t('listen')}</button>
+                    <a href="${s.url}" target="_blank" rel="noopener" class="flex-1 h-9 rounded-xl bg-[#115E38] text-white text-[11.5px] font-bold flex items-center justify-center">${t('portal')}</a>
+                    <button onclick="initiateCall({name:'${title.replace(/'/g,"\\'")}',phone:'${s.helpline}',role:'helpline',context:'Scheme Helpline'})" class="h-9 w-9 rounded-xl bg-[#FEF2F2] border border-[#FECACA] text-[#DC2626] flex items-center justify-center">☎</button>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function speakText(id, txt) {
+      if (!('speechSynthesis' in window)) return;
+      if (speakingId === id) { window.speechSynthesis.cancel(); speakingId = null; render(); return; }
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(txt);
+      u.lang = state.lang === 'kn' ? 'kn-IN' : (state.lang === 'hi' ? 'hi-IN' : 'en-IN');
+      u.onend = () => { speakingId = null; render(); };
+      speakingId = id; window.speechSynthesis.speak(u); render();
+    }
+
+    /* =========================================================================
+       11. CALLS TAB & OWNER MODE
+       ========================================================================= */
+    function renderCalls(container) {
+      const logs = state.callLogs.filter(c => state.callFilter === 'all' || c.role === state.callFilter);
+      container.innerHTML = `
+        <div class="p-4 space-y-4 fade-in">
+          <div class="p-4 rounded-3xl bg-[#FEF2F2] border border-[#FECACA] space-y-2">
+            <div class="flex justify-between items-center"><span class="font-extrabold text-[12.5px] text-[#DC2626]">24×7 Farmer Helplines</span><span class="px-2 py-0.5 rounded-full bg-white text-[#115E38] text-[9.5px] font-bold">${t('offlineBadge')}</span></div>
+            ${[
+              [t('helplineKisan'), '1800-180-1551', '#DC2626'],
+              [t('helplineDispatch'), '+91 80 4123 9900', '#115E38'],
+              [t('helplineKa'), '1800-425-3553', '#D97706']
+            ].map(([n, p, c]) => `
+              <div class="p-2.5 rounded-2xl bg-white border border-[#FECACA] flex justify-between items-center">
+                <div><div class="font-bold text-[12.5px]">${n}</div><div class="text-[11px] font-mono text-[#64748B]">${p}</div></div>
+                <button onclick="initiateCall({name:'${n}',phone:'${p}',role:'helpline',context:'24/7 Support'})" style="background:${c}" class="h-8 px-3 rounded-xl text-white text-[11.5px] font-bold">${t('call')}</button>
+              </div>
+            `).join('')}
+          </div>
+
+          <div>
+            <div class="flex justify-between items-center mb-2">
+              <h2 class="font-extrabold text-[14.5px]">${t('callLogTitle')}</h2>
+              <button onclick="state.callLogs=[]; save(); render();" class="text-[11px] font-bold text-[#64748B]">${t('clearLog')}</button>
+            </div>
+            <div class="flex gap-1.5 mb-2.5 overflow-x-auto no-scrollbar">
+              ${[['all','All'],['machine','Machines'],['labour','Labours'],['helpline','Helpline']].map(([k,l]) => `<button onclick="state.callFilter='${k}'; render()" class="px-3 py-1 rounded-full text-[11px] font-bold border ${state.callFilter===k ? 'bg-[#111827] text-white border-[#111827]' : 'bg-white text-[#64748B] border-[#E5EBE4]'}">${l}</button>`).join('')}
+            </div>
+            <div class="space-y-2">
+              ${logs.map(c => `
+                <div class="p-3 rounded-2xl bg-white border border-[#E5EBE4] flex justify-between items-center gap-2">
+                  <div class="min-w-0">
+                    <div class="font-bold text-[13px] truncate">${c.name} <span class="text-[9.5px] uppercase px-1.5 py-0.5 rounded bg-[#F7F9F6] text-[#64748B]">${c.role}</span></div>
+                    <div class="text-[11px] text-[#64748B] truncate">${c.context} · ${c.time}</div>
+                  </div>
+                  <button onclick="initiateCall({name:'${c.name.replace(/'/g,"\\'")}',phone:'${c.phone}',role:'${c.role}',context:'${c.context.replace(/'/g,"\\'")}'})" class="h-8 px-3 rounded-xl bg-[#ECFDF3] text-[#115E38] text-[11px] font-bold shrink-0">Call</button>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderOwner(container) {
+      container.innerHTML = `
+        <div class="p-4 space-y-4 fade-in">
+          <div class="flex justify-between items-center">
+            <div><div class="text-[10px] font-bold text-[#D97706] uppercase">Owner Mode</div><h2 class="font-extrabold text-[16px]">${t('ownerTitle')}</h2></div>
+            <button onclick="toggleRole()" class="px-3 py-1.5 rounded-full bg-[#ECFDF3] text-[#115E38] text-[11px] font-bold">← ${t('farmer')}</button>
+          </div>
+          <div class="grid grid-cols-3 gap-2">
+            <div class="p-3 rounded-2xl bg-white border border-[#E5EBE4] text-center"><div class="text-[10px] text-[#64748B]">Earnings</div><div class="font-extrabold text-[14px] text-[#115E38] tabular">₹${state.ownerEarnings.toLocaleString()}</div></div>
+            <div class="p-3 rounded-2xl bg-white border border-[#E5EBE4] text-center"><div class="text-[10px] text-[#64748B]">Machines</div><div class="font-extrabold text-[14px] tabular">${state.machines.filter(m=>m.avail).length}/${state.machines.length}</div></div>
+            <div class="p-3 rounded-2xl bg-white border border-[#E5EBE4] text-center"><div class="text-[10px] text-[#64748B]">Crews</div><div class="font-extrabold text-[14px] tabular">${state.labours.filter(l=>l.avail).length}/${state.labours.length}</div></div>
+          </div>
+          <div class="space-y-2">
+            <h3 class="text-[11px] font-bold text-[#64748B] uppercase">Incoming Requests</h3>
+            ${state.ownerRequests.map(r => `
+              <div class="p-3.5 rounded-2xl bg-white border border-[#16A34A]/30 space-y-2">
+                <div class="flex justify-between"><div><div class="font-bold text-[13px]">${r.farmer} · ${r.item}</div><div class="text-[11px] text-[#64748B]">${r.village} · ${r.slot}</div></div><div class="font-extrabold tabular">₹${r.amount}</div></div>
+                <div class="grid grid-cols-2 gap-2">
+                  <button onclick="state.ownerRequests=state.ownerRequests.filter(x=>x.id!=='${r.id}'); save(); render(); toast('Accepted!')" class="h-8 rounded-xl bg-[#115E38] text-white text-[11.5px] font-bold">Accept</button>
+                  <button onclick="state.ownerRequests=state.ownerRequests.filter(x=>x.id!=='${r.id}'); save(); render(); toast('Declined')" class="h-8 rounded-xl bg-[#FEF2F2] text-[#DC2626] text-[11.5px] font-bold">Decline</button>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+          <div class="space-y-2">
+            <h3 class="text-[11px] font-bold text-[#64748B] uppercase">Toggle Machine Availability</h3>
+            ${state.machines.slice(0,4).map(m => `
+              <div class="p-3 rounded-2xl bg-white border border-[#E5EBE4] flex justify-between items-center">
+                <div class="font-bold text-[12.5px]">${m.name}</div>
+                <div onclick="m=state.machines.find(x=>x.id==='${m.id}'); m.avail=!m.avail; save(); render()" class="ios-switch ${m.avail ? 'bg-[#16A34A]' : 'bg-slate-300'}"><div class="ios-switch-knob ${m.avail ? 'translate-x-[18px]' : ''}"></div></div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    /* =========================================================================
+       12. MODALS: SHARE, CELLULAR CALLER & INIT
+       ========================================================================= */
+    function openShare(name, lead, price, phone) {
+      const txt = `KrishiGo Verified Listing\n${name}\nProvider: ${lead}\nRate: ${price}\nPhone: ${phone}`;
+      openModal(`
+        <div class="w-full bg-white rounded-t-[32px] p-5 sheet-enter">
+          <h3 class="font-extrabold text-[15px] mb-2">Share via WhatsApp / SMS</h3>
+          <pre id="sh-txt" class="p-3 rounded-2xl bg-[#F7F9F6] border border-[#E5EBE4] text-[12px] whitespace-pre-wrap font-sans mb-3">${txt}</pre>
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="copySh()" class="h-10 rounded-xl border border-[#E5EBE4] font-bold text-[12.5px]">Copy Text</button>
+            <button onclick="closeModal(); toast('Shared to WhatsApp!')" class="h-10 rounded-xl bg-[#115E38] text-white font-bold text-[12.5px]">WhatsApp</button>
+          </div>
+        </div>
+      `);
+    }
+    function copySh() {
+      const ta = document.createElement('textarea'); ta.value = document.getElementById('sh-txt').textContent;
+      document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); } catch (e) {} document.body.removeChild(ta);
+      closeModal(); toast('Copied to clipboard!');
+    }
+
+    function initiateCall(info) {
+      let sec = 0; clearInterval(callInt);
+      openModal(`
+        <div class="w-full bg-white rounded-t-[32px] p-6 sheet-enter text-center">
+          <div class="flex justify-center items-end gap-1 h-6 mb-3"><div class="wave-bar" style="animation-delay:0s"></div><div class="wave-bar" style="animation-delay:.2s"></div><div class="wave-bar" style="animation-delay:.4s"></div><div class="wave-bar" style="animation-delay:.1s"></div></div>
+          <h3 class="font-extrabold text-[17px]">${info.name}</h3>
+          <p class="text-[12.5px] font-mono text-[#64748B]">${info.phone}</p>
+          <p class="text-[11px] font-bold text-[#115E38] mt-1">${t('offlineBadge')}</p>
+          <div id="c-tmr" class="font-mono font-bold text-[15px] mt-3 tabular">Ringing...</div>
+          <button onclick="endCall('${info.name.replace(/'/g,"\\'")}','${info.phone}','${info.role}','${info.context.replace(/'/g,"\\'")}')" class="mt-6 w-full h-12 rounded-2xl bg-[#DC2626] text-white font-bold text-[14px]">End Call</button>
+        </div>
+      `);
+      callInt = setInterval(() => {
+        sec++; const el = document.getElementById('c-tmr');
+        if (el) el.textContent = sec < 2 ? 'Ringing...' : `00:${String(sec - 1).padStart(2, '0')}`;
+      }, 1000);
+    }
+
+    function endCall(name, phone, role, context) {
+      clearInterval(callInt);
+      const time = 'Today, ' + new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+      state.callLogs.unshift({ id: 'cl_' + Date.now(), name, phone, role, context, time });
+      save(); closeModal(); toast('Call saved to In-App Call History'); render();
+    }
+
+    function openModal(html) {
+      const root = document.getElementById('modal-root');
+      root.innerHTML = html; root.classList.remove('hidden');
+      root.onclick = (e) => { if (e.target === root) closeModal(); };
+    }
+    function closeModal() {
+      const root = document.getElementById('modal-root');
+      root.classList.add('hidden'); root.innerHTML = '';
+    }
+
+    window.onload = function () {
+      render();
+      if (state.activeBooking && state.activeBooking.status === 'en_route') startTrackingLoop();
+    };
+  </script>
+</body>
+</html>
